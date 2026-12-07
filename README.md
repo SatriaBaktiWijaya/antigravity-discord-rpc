@@ -5,7 +5,7 @@ An Antigravity plugin that displays your active Antigravity workspace and agent 
 ## Features
 
 - **Automatic Agent Phase Tracking (`hooks.json`):** Updates Discord as Antigravity transitions between `Thinking...`, `Reading & researching`, `Editing code`, `Running command`, `Orchestrating agents`, and `Idle`.
-- **Zero-Config Default Branding:** Ships with a public default Discord Application ID and the official Google Antigravity brand mark (`assets/logo.svg` & `assets/antigravity-icon.png`).
+- **Zero-Config Default Branding:** Ships with a public default Discord Application ID, a Discord mark plugin icon (`assets/logo.svg`), and the official Google Antigravity brand mark (`assets/antigravity-icon.png`) for your Discord Rich Presence card.
 - **Privacy First:** Never forwards or stores user prompts (`lastUserInput`) or tool/command arguments (`toolCall.args`). Includes `hideWorkspace`, `privateWorkspaces`, and `customWorkspaceLabel` options.
 - **Persistent Multi-Window Coordinator:** A singleton background daemon keeps your Discord IPC connection alive across idle turns and multi-window sessions, clearing Discord Rich Presence automatically when Antigravity exits.
 - **MCP Controls & Skill (`mcp_config.json`, `skills/discord-rpc/`):** Inspect status, configure privacy, override text, or pause/resume right from chat.
@@ -59,7 +59,7 @@ Settings can be updated in chat via the `discord_rpc_configure` MCP tool (or by 
 ### Using Your Own Discord Application (Optional)
 
 1. Open the [Discord Developer Portal](https://discord.com/developers/applications) and click **New Application** (the application name is shown after `Playing ...`).
-2. Copy the **Application ID** from **General Information** (no bot token needed).
+2. Under **General Information**, upload `assets/antigravity-icon.png` (`540x540`) as the **App Icon** and copy the **Application ID** (no bot token needed).
 3. *(Optional)* Under **Rich Presence -> Art Assets**, upload `assets/antigravity-icon.png` (`540x540`) as `antigravity`.
 4. Ask Antigravity to run `discord_rpc_configure` with your `clientId` (and `largeImage: "antigravity"` if uploaded).
 

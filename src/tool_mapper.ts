@@ -142,10 +142,13 @@ export function mapEventToPhase(
       return { phase: "Ready", active: false };
     case "PreInvocation":
     case "PostInvocation":
-    case "PostToolUse":
       return { phase: "Thinking...", active: true };
     case "PreToolUse":
-      return { phase: mapToolNameToPhase(event.toolName), active: true };
+    case "PostToolUse":
+      return {
+        phase: event.toolName ? mapToolNameToPhase(event.toolName) : "Thinking...",
+        active: true,
+      };
     case "Stop":
       return { phase: config.idleText || "Idle", active: false };
   }

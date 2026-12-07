@@ -59,6 +59,10 @@ test("mapEventToPhase maps tool calls and lifecycle events", () => {
     { phase: "Editing code", active: true },
   );
   assert.deepEqual(
+    mapEventToPhase({ ...base, hookEventName: "PostToolUse", toolName: "run_command" }, cfg),
+    { phase: "Running command", active: true },
+  );
+  assert.deepEqual(
     mapEventToPhase({ ...base, hookEventName: "PreToolUse", toolName: "read_file" }, cfg),
     { phase: "Reading & researching", active: true },
   );
