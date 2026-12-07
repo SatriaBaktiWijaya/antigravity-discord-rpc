@@ -28617,6 +28617,12 @@ var import_node_path3 = __toESM(require("node:path"), 1);
 var import_node_fs = __toESM(require("node:fs"), 1);
 var import_node_os = __toESM(require("node:os"), 1);
 var import_node_path = __toESM(require("node:path"), 1);
+var VALID_ANIMATION_STYLES = /* @__PURE__ */ new Set([
+  "spinner",
+  "kaomoji",
+  "ascii-bar",
+  "none"
+]);
 var DEFAULT_CLIENT_ID = "1579529336346771537";
 var DEFAULT_LARGE_IMAGE = "https://antigravity.google/assets/image/brand/antigravity-icon__full-color.png";
 function resolveDataDir(explicitDir) {
@@ -28644,6 +28650,7 @@ function getDefaultConfig() {
     showModel: true,
     privateWorkspaces: [],
     idleText: "Idle",
+    animationStyle: "spinner",
     largeImage: DEFAULT_LARGE_IMAGE,
     smallImageActive: "",
     smallImageIdle: ""
@@ -28676,6 +28683,7 @@ function normalizeConfig(stored, envClientId) {
     showModel: typeof stored.showModel === "boolean" ? stored.showModel : defaults.showModel,
     privateWorkspaces: Array.isArray(stored.privateWorkspaces) ? stored.privateWorkspaces.filter((item) => typeof item === "string").map((item) => item.trim()).filter((item) => item.length > 0) : defaults.privateWorkspaces,
     idleText: typeof stored.idleText === "string" && stored.idleText.trim().length > 0 ? stored.idleText.trim() : defaults.idleText,
+    animationStyle: typeof stored.animationStyle === "string" && VALID_ANIMATION_STYLES.has(stored.animationStyle) ? stored.animationStyle : defaults.animationStyle,
     largeImage: typeof stored.largeImage === "string" ? stored.largeImage.trim() : defaults.largeImage,
     smallImageActive: typeof stored.smallImageActive === "string" ? stored.smallImageActive.trim() : defaults.smallImageActive,
     smallImageIdle: typeof stored.smallImageIdle === "string" ? stored.smallImageIdle.trim() : defaults.smallImageIdle
@@ -36898,6 +36906,7 @@ function createDiscordRpcMcpServer(deps) {
         showModel: external_exports.boolean().optional().describe("Show active AI model name in the large icon tooltip"),
         privateWorkspaces: external_exports.array(external_exports.string()).optional().describe("Workspace folder names or paths to mask as private"),
         idleText: external_exports.string().optional().describe("Status text shown when the agent is idle"),
+        animationStyle: external_exports.enum(["spinner", "kaomoji", "ascii-bar", "none"]).optional().describe("ASCII animation style for active Thinking/Planning/Tool phases"),
         largeImage: external_exports.string().optional().describe("Discord Rich Presence large_image URL or Developer Portal asset key")
       },
       annotations: {
@@ -36916,6 +36925,7 @@ function createDiscordRpcMcpServer(deps) {
       if (args.privateWorkspaces !== void 0)
         patch.privateWorkspaces = args.privateWorkspaces;
       if (args.idleText !== void 0) patch.idleText = args.idleText;
+      if (args.animationStyle !== void 0) patch.animationStyle = args.animationStyle;
       if (args.largeImage !== void 0) patch.largeImage = args.largeImage;
       const res = await sendControl({ type: "configure", patch });
       return formatJsonResult(res);

@@ -1,7 +1,14 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import type { PartialPluginConfig, PluginConfig } from "./types.js";
+import type { AnimationStyle, PartialPluginConfig, PluginConfig } from "./types.js";
+
+const VALID_ANIMATION_STYLES = new Set<AnimationStyle>([
+  "spinner",
+  "kaomoji",
+  "ascii-bar",
+  "none",
+]);
 
 /**
  * Public default Discord Application ID for Google Antigravity Rich Presence.
@@ -41,6 +48,7 @@ export function getDefaultConfig(): PluginConfig {
     showModel: true,
     privateWorkspaces: [],
     idleText: "Idle",
+    animationStyle: "spinner",
     largeImage: DEFAULT_LARGE_IMAGE,
     smallImageActive: "",
     smallImageIdle: "",
@@ -100,6 +108,11 @@ function normalizeConfig(
       typeof stored.idleText === "string" && stored.idleText.trim().length > 0
         ? stored.idleText.trim()
         : defaults.idleText,
+    animationStyle:
+      typeof stored.animationStyle === "string" &&
+      VALID_ANIMATION_STYLES.has(stored.animationStyle as AnimationStyle)
+        ? (stored.animationStyle as AnimationStyle)
+        : defaults.animationStyle,
     largeImage:
       typeof stored.largeImage === "string"
         ? stored.largeImage.trim()

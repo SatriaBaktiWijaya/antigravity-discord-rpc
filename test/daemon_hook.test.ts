@@ -78,7 +78,7 @@ test("PresenceDaemon handles hook events, pause/resume, and lease shutdown", asy
     assert.equal(mockClient.connected, true);
     const latest = mockClient.activities.at(-1);
     assert.equal(latest?.details, "Working on Discord Plugin");
-    assert.equal(latest?.state, "Editing code");
+    assert.equal(latest?.state, "✎ Editing code.");
 
     await sendControlRequest({ type: "pause" }, tempDir);
     const pausedStatus = await sendControlRequest({ type: "get_status" }, tempDir);
@@ -91,6 +91,68 @@ test("PresenceDaemon handles hook events, pause/resume, and lease shutdown", asy
     await sendControlRequest({ type: "unregister_lease", pid: process.pid }, tempDir);
     await new Promise((r) => setTimeout(r, 150));
     assert.equal(exitRequested, true);
+  } finally {
+    await daemon.stop();
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  }
+});
+
+test("PresenceDaemon animates active Thinking phases and stops animating on Idle", async () => {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "agy-anim-test-"));
+  const mockClient = new MockDiscordClient();
+
+  const daemon = new PresenceDaemon({
+    dataDir: tempDir,
+    animationIntervalMs: 80,
+    createDiscordClient: () => mockClient,
+  });
+
+  try {
+    await daemon.start();
+    await sendControlRequest({ type: "register_lease", pid: process.pid }, tempDir);
+    await sendControlRequest(
+      {
+        type: "hook_event",
+        event: {
+          conversationId: "conv-anim",
+          workspacePath: "E:\\Coding\\Discord Plugin",
+          workspaceName: "Discord Plugin",
+          modelName: "auto",
+          hookEventName: "PreInvocation",
+          timestamp: Date.now(),
+        },
+      },
+      tempDir,
+    );
+
+    await new Promise((r) => setTimeout(r, 650));
+    const states = mockClient.activities
+      .filter((a): a is DiscordActivity => a !== null)
+      .map((a) => a.state);
+    assert.ok(states.includes("⠋ Thinking."));
+    assert.ok(states.includes("⠙ Thinking.."));
+
+    await sendControlRequest(
+      {
+        type: "hook_event",
+        event: {
+          conversationId: "conv-anim",
+          workspacePath: "E:\\Coding\\Discord Plugin",
+          workspaceName: "Discord Plugin",
+          modelName: "auto",
+          hookEventName: "Stop",
+          timestamp: Date.now(),
+        },
+      },
+      tempDir,
+    );
+
+    await new Promise((r) => setTimeout(r, 120));
+    const countAtStop = mockClient.activities.length;
+    assert.equal(mockClient.activities.at(-1)?.state, "Idle");
+
+    await new Promise((r) => setTimeout(r, 200));
+    assert.equal(mockClient.activities.length, countAtStop);
   } finally {
     await daemon.stop();
     fs.rmSync(tempDir, { recursive: true, force: true });

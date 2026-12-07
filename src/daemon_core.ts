@@ -23,6 +23,7 @@ const HOOK_FALLBACK_TTL_MS = 5 * 60 * 1000;
 const HOOK_FALLBACK_LEASE_ID = -1;
 const LEASE_CHECK_INTERVAL_MS = 5000;
 const MAX_SESSION_AGE_MS = 60 * 60 * 1000;
+const DEFAULT_ANIMATION_INTERVAL_MS = 4500;
 
 export interface DiscordClientLike {
   isConnected(): boolean;
@@ -43,6 +44,7 @@ export interface PresenceDaemonOptions {
   onExitRequested?: () => void;
   leaseCheckIntervalMs?: number;
   hookFallbackTtlMs?: number;
+  animationIntervalMs?: number;
 }
 
 interface LeaseEntry {
@@ -75,6 +77,7 @@ export class PresenceDaemon {
   private readonly onExitRequested?: () => void;
   private readonly leaseCheckIntervalMs: number;
   private readonly hookFallbackTtlMs: number;
+  private readonly animationIntervalMs: number;
 
   private config: PluginConfig;
   private paused = false;
@@ -92,10 +95,12 @@ export class PresenceDaemon {
   private lastError: string | undefined;
   private lastPublishedJson: string | null = null;
   private currentActivity: DiscordActivity | null = null;
+  private animationFrame = 0;
 
   private reconnectTimer: NodeJS.Timeout | null = null;
   private publishTimer: NodeJS.Timeout | null = null;
   private leaseTimer: NodeJS.Timeout | null = null;
+  private animationTimer: NodeJS.Timeout | null = null;
   private stopped = false;
 
   constructor(options: PresenceDaemonOptions = {}) {
@@ -107,6 +112,8 @@ export class PresenceDaemon {
     this.leaseCheckIntervalMs =
       options.leaseCheckIntervalMs ?? LEASE_CHECK_INTERVAL_MS;
     this.hookFallbackTtlMs = options.hookFallbackTtlMs ?? HOOK_FALLBACK_TTL_MS;
+    this.animationIntervalMs =
+      options.animationIntervalMs ?? DEFAULT_ANIMATION_INTERVAL_MS;
     this.config = loadConfig(this.dataDir);
   }
 
@@ -165,6 +172,7 @@ export class PresenceDaemon {
       clearInterval(this.leaseTimer);
       this.leaseTimer = null;
     }
+    this.stopAnimationTimer();
 
     if (this.discord?.isConnected()) {
       try {
@@ -300,14 +308,19 @@ export class PresenceDaemon {
 
   private onHookEvent(event: SanitizedHookEvent): void {
     this.config = loadConfig(this.dataDir);
-    const { phase, active } = mapEventToPhase(event, this.config);
+    const { phase, phaseKey, active } = mapEventToPhase(event, this.config);
     const previous = this.sessions.get(event.conversationId);
+
+    if (previous?.phaseKey !== phaseKey) {
+      this.animationFrame = 0;
+    }
 
     this.sessions.set(event.conversationId, {
       conversationId: event.conversationId,
       workspacePath: event.workspacePath || previous?.workspacePath || "",
       workspaceName: event.workspaceName || previous?.workspaceName || "",
       phase,
+      phaseKey,
       active,
       modelName: event.modelName || previous?.modelName || "",
       updatedAt: event.timestamp,
@@ -434,6 +447,7 @@ export class PresenceDaemon {
       this.config.enabled && !this.paused && this.config.clientId.length > 0;
 
     if (!shouldBeActive) {
+      this.stopAnimationTimer();
       if (this.reconnectTimer) {
         clearTimeout(this.reconnectTimer);
         this.reconnectTimer = null;
@@ -516,8 +530,40 @@ export class PresenceDaemon {
     this.reconnectTimer.unref();
   }
 
+  private stopAnimationTimer(): void {
+    if (this.animationTimer) {
+      clearInterval(this.animationTimer);
+      this.animationTimer = null;
+    }
+  }
+
+  private syncAnimationTimer(activeSession: SessionState | null): void {
+    const shouldAnimate =
+      !this.stopped &&
+      Boolean(this.discord?.isConnected()) &&
+      this.config.enabled &&
+      !this.paused &&
+      !this.manualOverride?.state &&
+      Boolean(activeSession?.active) &&
+      this.config.animationStyle !== "none";
+
+    if (!shouldAnimate) {
+      this.stopAnimationTimer();
+      return;
+    }
+
+    if (!this.animationTimer) {
+      this.animationTimer = setInterval(() => {
+        this.animationFrame += 1;
+        void this.publishCurrentActivity();
+      }, this.animationIntervalMs);
+      this.animationTimer.unref();
+    }
+  }
+
   private async publishCurrentActivity(): Promise<void> {
     if (this.stopped || !this.discord?.isConnected()) {
+      this.stopAnimationTimer();
       return;
     }
 
@@ -525,11 +571,14 @@ export class PresenceDaemon {
       ? this.sessions.get(this.activeConversationId) ?? null
       : null;
 
+    this.syncAnimationTimer(activeSession);
+
     const activity = formatActivity(
       activeSession,
       this.config,
       this.sessionStartTimestampSec,
       this.manualOverride,
+      this.animationFrame,
     );
     this.currentActivity = activity;
 

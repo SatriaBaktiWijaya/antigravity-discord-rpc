@@ -48,31 +48,31 @@ test("mapEventToPhase maps tool calls and lifecycle events", () => {
 
   assert.deepEqual(
     mapEventToPhase({ ...base, hookEventName: "SessionStart" }, cfg),
-    { phase: "Ready", active: false },
+    { phase: "Ready", phaseKey: "ready", active: false },
   );
   assert.deepEqual(
     mapEventToPhase({ ...base, hookEventName: "PreInvocation" }, cfg),
-    { phase: "Thinking...", active: true },
+    { phase: "Thinking...", phaseKey: "thinking", active: true },
   );
   assert.deepEqual(
     mapEventToPhase({ ...base, hookEventName: "PreToolUse", toolName: "edit_file" }, cfg),
-    { phase: "Editing code", active: true },
+    { phase: "Editing code", phaseKey: "editing", active: true },
   );
   assert.deepEqual(
     mapEventToPhase({ ...base, hookEventName: "PostToolUse", toolName: "run_command" }, cfg),
-    { phase: "Running command", active: true },
+    { phase: "Running command", phaseKey: "running", active: true },
   );
   assert.deepEqual(
     mapEventToPhase({ ...base, hookEventName: "PreToolUse", toolName: "read_file" }, cfg),
-    { phase: "Reading & researching", active: true },
+    { phase: "Reading & researching", phaseKey: "reading", active: true },
   );
   assert.deepEqual(
     mapEventToPhase({ ...base, hookEventName: "PreToolUse", toolName: "browser_click" }, cfg),
-    { phase: "Browsing web", active: true },
+    { phase: "Browsing web", phaseKey: "browsing", active: true },
   );
   assert.deepEqual(
     mapEventToPhase({ ...base, hookEventName: "Stop" }, { ...cfg, idleText: "Standing by" }),
-    { phase: "Standing by", active: false },
+    { phase: "Standing by", phaseKey: "idle", active: false },
   );
 });
 
@@ -83,6 +83,7 @@ test("formatActivity enforces hideWorkspace and privateWorkspaces", () => {
     workspacePath: "E:\\Work\\top-secret",
     workspaceName: "top-secret",
     phase: "Editing code",
+    phaseKey: "editing",
     active: true,
     modelName: "gemini-3-pro",
     updatedAt: 1000,
@@ -90,9 +91,18 @@ test("formatActivity enforces hideWorkspace and privateWorkspaces", () => {
 
   const visible = formatActivity(session, cfg, 1700000000, null);
   assert.equal(visible.details, "Working on top-secret");
-  assert.equal(visible.state, "Editing code");
+  assert.equal(visible.state, "✎ Editing code.");
   assert.equal(visible.assets?.large_image, cfg.largeImage);
   assert.equal(visible.assets?.large_text, "Google Antigravity • gemini-3-pro");
+
+  const staticActivity = formatActivity(
+    session,
+    { ...cfg, animationStyle: "none" },
+    1700000000,
+    null,
+    2,
+  );
+  assert.equal(staticActivity.state, "Editing code");
 
   const hiddenGlobal = formatActivity(
     session,
@@ -116,6 +126,38 @@ test("formatActivity enforces hideWorkspace and privateWorkspaces", () => {
   });
   assert.equal(overridden.details, "Custom Title");
   assert.equal(overridden.state, "Custom State");
+});
+
+test("formatActivity cycles animation presets for thinking and planning", () => {
+  const cfg = getDefaultConfig();
+  const thinking: SessionState = {
+    conversationId: "c1",
+    workspacePath: "/app",
+    workspaceName: "app",
+    phase: "Thinking...",
+    phaseKey: "thinking",
+    active: true,
+    modelName: "auto",
+    updatedAt: 1000,
+  };
+  const planning: SessionState = {
+    ...thinking,
+    phase: "Planning & updating",
+    phaseKey: "planning",
+  };
+
+  assert.equal(formatActivity(thinking, cfg, 100, null, 0).state, "⠋ Thinking.");
+  assert.equal(formatActivity(thinking, cfg, 100, null, 1).state, "⠙ Thinking..");
+  assert.equal(formatActivity(planning, cfg, 100, null, 0).state, "[■□□] Planning.");
+  assert.equal(formatActivity(planning, cfg, 100, null, 1).state, "[□■□] Planning..");
+  assert.equal(
+    formatActivity(thinking, { ...cfg, animationStyle: "kaomoji" }, 100, null, 0).state,
+    "(・_・) Thinking.",
+  );
+  assert.equal(
+    formatActivity(planning, { ...cfg, animationStyle: "ascii-bar" }, 100, null, 1).state,
+    "[-#-] Planning...",
+  );
 });
 
 test("clampDiscordText respects 2..128 character limits", () => {

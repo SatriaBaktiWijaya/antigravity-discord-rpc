@@ -38,6 +38,20 @@ export interface SanitizedHookEvent {
   timestamp: number;
 }
 
+export type AnimationStyle = "spinner" | "kaomoji" | "ascii-bar" | "none";
+
+export type PhaseKey =
+  | "ready"
+  | "thinking"
+  | "planning"
+  | "editing"
+  | "running"
+  | "reading"
+  | "orchestrating"
+  | "browsing"
+  | "tools"
+  | "idle";
+
 export interface PluginConfig {
   clientId: string;
   enabled: boolean;
@@ -46,6 +60,7 @@ export interface PluginConfig {
   showModel: boolean;
   privateWorkspaces: string[];
   idleText: string;
+  animationStyle: AnimationStyle;
   largeImage: string;
   smallImageActive: string;
   smallImageIdle: string;
@@ -58,6 +73,7 @@ export interface SessionState {
   workspacePath: string;
   workspaceName: string;
   phase: string;
+  phaseKey: PhaseKey;
   active: boolean;
   modelName: string;
   updatedAt: number;

@@ -100,6 +100,10 @@ export function createDiscordRpcMcpServer(deps: McpServerDeps): McpServer {
           .string()
           .optional()
           .describe("Status text shown when the agent is idle"),
+        animationStyle: z
+          .enum(["spinner", "kaomoji", "ascii-bar", "none"])
+          .optional()
+          .describe("ASCII animation style for active Thinking/Planning/Tool phases"),
         largeImage: z
           .string()
           .optional()
@@ -121,6 +125,7 @@ export function createDiscordRpcMcpServer(deps: McpServerDeps): McpServer {
       if (args.privateWorkspaces !== undefined)
         patch.privateWorkspaces = args.privateWorkspaces;
       if (args.idleText !== undefined) patch.idleText = args.idleText;
+      if (args.animationStyle !== undefined) patch.animationStyle = args.animationStyle;
       if (args.largeImage !== undefined) patch.largeImage = args.largeImage;
 
       const res = await sendControl({ type: "configure", patch });

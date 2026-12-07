@@ -1,8 +1,10 @@
 import path from "node:path";
 import type {
+  AnimationStyle,
   DiscordActivity,
   HookEventName,
   ManualOverride,
+  PhaseKey,
   PluginConfig,
   RawHookInput,
   SanitizedHookEvent,
@@ -18,42 +20,126 @@ const VALID_HOOK_EVENTS = new Set<HookEventName>([
   "Stop",
 ]);
 
-const TOOL_PHASE_MAP: Record<string, string> = {
-  read_file: "Reading & researching",
-  view_file: "Reading & researching",
-  view_file_outline: "Reading & researching",
-  view_code_item: "Reading & researching",
-  list_dir: "Reading & researching",
-  find_by_name: "Reading & researching",
-  grep_search: "Reading & researching",
-  search_web: "Reading & researching",
-  read_url_content: "Reading & researching",
-  list_resources: "Reading & researching",
-  read_resource: "Reading & researching",
+interface ToolPhaseInfo {
+  phase: string;
+  phaseKey: PhaseKey;
+}
 
-  edit_file: "Editing code",
-  write_file: "Editing code",
-  replace_file_content: "Editing code",
-  multi_replace_file_content: "Editing code",
+const TOOL_PHASE_MAP: Record<string, ToolPhaseInfo> = {
+  read_file: { phase: "Reading & researching", phaseKey: "reading" },
+  view_file: { phase: "Reading & researching", phaseKey: "reading" },
+  view_file_outline: { phase: "Reading & researching", phaseKey: "reading" },
+  view_code_item: { phase: "Reading & researching", phaseKey: "reading" },
+  list_dir: { phase: "Reading & researching", phaseKey: "reading" },
+  find_by_name: { phase: "Reading & researching", phaseKey: "reading" },
+  grep_search: { phase: "Reading & researching", phaseKey: "reading" },
+  search_web: { phase: "Reading & researching", phaseKey: "reading" },
+  read_url_content: { phase: "Reading & researching", phaseKey: "reading" },
+  list_resources: { phase: "Reading & researching", phaseKey: "reading" },
+  read_resource: { phase: "Reading & researching", phaseKey: "reading" },
 
-  run_command: "Running command",
-  command_status: "Running command",
-  send_command_input: "Running command",
-  manage_task: "Running command",
+  edit_file: { phase: "Editing code", phaseKey: "editing" },
+  write_file: { phase: "Editing code", phaseKey: "editing" },
+  replace_file_content: { phase: "Editing code", phaseKey: "editing" },
+  multi_replace_file_content: { phase: "Editing code", phaseKey: "editing" },
 
-  invoke_subagent: "Orchestrating agents",
-  send_message: "Orchestrating agents",
-  manage_subagents: "Orchestrating agents",
-  run_workflow: "Orchestrating agents",
-  swarm: "Orchestrating agents",
+  run_command: { phase: "Running command", phaseKey: "running" },
+  command_status: { phase: "Running command", phaseKey: "running" },
+  send_command_input: { phase: "Running command", phaseKey: "running" },
+  manage_task: { phase: "Running command", phaseKey: "running" },
 
-  ask_question: "Planning & updating",
-  update_steps: "Planning & updating",
-  update_focus: "Planning & updating",
+  invoke_subagent: { phase: "Orchestrating agents", phaseKey: "orchestrating" },
+  send_message: { phase: "Orchestrating agents", phaseKey: "orchestrating" },
+  manage_subagents: { phase: "Orchestrating agents", phaseKey: "orchestrating" },
+  run_workflow: { phase: "Orchestrating agents", phaseKey: "orchestrating" },
+  swarm: { phase: "Orchestrating agents", phaseKey: "orchestrating" },
 
-  browser: "Browsing web",
-  browser_subagent: "Browsing web",
-  read_browser_page: "Browsing web",
+  ask_question: { phase: "Planning & updating", phaseKey: "planning" },
+  update_steps: { phase: "Planning & updating", phaseKey: "planning" },
+  update_focus: { phase: "Planning & updating", phaseKey: "planning" },
+
+  browser: { phase: "Browsing web", phaseKey: "browsing" },
+  browser_subagent: { phase: "Browsing web", phaseKey: "browsing" },
+  read_browser_page: { phase: "Browsing web", phaseKey: "browsing" },
+};
+
+const ANIMATION_FRAMES: Record<
+  Exclude<AnimationStyle, "none">,
+  Partial<Record<PhaseKey, readonly string[]>>
+> = {
+  spinner: {
+    thinking: ["⠋ Thinking.", "⠙ Thinking..", "⠹ Thinking...", "⠸ Thinking..."],
+    planning: [
+      "[■□□] Planning.",
+      "[□■□] Planning..",
+      "[□□■] Planning...",
+      "[■□■] Planning...",
+    ],
+    editing: ["✎ Editing code.", "✎ Editing code..", "✎ Editing code..."],
+    running: [">_ Running command.", ">_ Running command..", ">_ Running command..."],
+    reading: [
+      "◈ Reading & researching.",
+      "◇ Reading & researching..",
+      "◈ Reading & researching...",
+    ],
+    orchestrating: [
+      "⠋ Orchestrating agents.",
+      "⠙ Orchestrating agents..",
+      "⠹ Orchestrating agents...",
+    ],
+    browsing: [
+      "◐ Browsing web.",
+      "◓ Browsing web..",
+      "◑ Browsing web...",
+      "◒ Browsing web...",
+    ],
+    tools: ["⠋ Using tools.", "⠙ Using tools..", "⠹ Using tools..."],
+  },
+  kaomoji: {
+    thinking: [
+      "(・_・) Thinking.",
+      "(・_・;) Thinking..",
+      "( •̀_•́ )✧ Thinking...",
+    ],
+    planning: [
+      "(・ω・)φ Planning.",
+      "(￣^￣)ゞ Planning..",
+      "(✨･ω･) Planning...",
+    ],
+    editing: [
+      "(ﾉ◕ヮ◕)ﾉ Editing.",
+      "(ﾉ◕ヮ◕)ﾉ*:･ Editing..",
+      "(ﾉ◕ヮ◕)ﾉ*:･ﾟ Editing...",
+    ],
+    running: ["(ง'̀-'́)ง Running.", "(ง'̀-'́)ง Running..", "(ง'̀-'́)ง Running..."],
+    reading: ["( ・◇・) Reading.", "( ･ω･) Reading..", "( ･ω･)b Reading..."],
+    orchestrating: [
+      "(｀･ω･´) Agents.",
+      "(｀･ω･´)ゞ Agents..",
+      "( •̀ ω •́ ) Agents...",
+    ],
+    browsing: ["( ◉_◉) Browsing.", "( ◉_◉) Browsing..", "( ◉_◉) Browsing..."],
+    tools: ["(•̀ᴗ•́)و Tools.", "(•̀ᴗ•́)و Tools..", "(•̀ᴗ•́)و Tools..."],
+  },
+  "ascii-bar": {
+    thinking: [
+      "[=   ] Thinking...",
+      "[==  ] Thinking...",
+      "[ ===] Thinking...",
+      "[  ==] Thinking...",
+    ],
+    planning: ["[#--] Planning...", "[-#-] Planning...", "[--#] Planning..."],
+    editing: ["[=  ] Editing code", "[== ] Editing code", "[===] Editing code"],
+    running: [
+      "[$  ] Running command",
+      "[>$ ] Running command",
+      "[>> ] Running command",
+    ],
+    reading: ["[o  ] Reading...", "[oo ] Reading...", "[ooo] Reading..."],
+    orchestrating: ["[*  ] Agents...", "[** ] Agents...", "[***] Agents..."],
+    browsing: ["[~  ] Browsing...", "[~~ ] Browsing...", "[~~~] Browsing..."],
+    tools: ["[+  ] Using tools", "[++ ] Using tools", "[+++] Using tools"],
+  },
 };
 
 /**
@@ -115,9 +201,9 @@ export function sanitizeHookInput(
   };
 }
 
-export function mapToolNameToPhase(toolName?: string): string {
+export function mapToolNameToPhaseInfo(toolName?: string): ToolPhaseInfo {
   if (!toolName) {
-    return "Using tools";
+    return { phase: "Using tools", phaseKey: "tools" };
   }
   const normalized = toolName.trim().toLowerCase();
   const mapped = TOOL_PHASE_MAP[normalized];
@@ -125,33 +211,56 @@ export function mapToolNameToPhase(toolName?: string): string {
     return mapped;
   }
   if (normalized.startsWith("browser_")) {
-    return "Browsing web";
+    return { phase: "Browsing web", phaseKey: "browsing" };
   }
   if (normalized.startsWith("mcp_")) {
-    return "Using external tools";
+    return { phase: "Using external tools", phaseKey: "tools" };
   }
-  return "Using tools";
+  return { phase: "Using tools", phaseKey: "tools" };
+}
+
+export function mapToolNameToPhase(toolName?: string): string {
+  return mapToolNameToPhaseInfo(toolName).phase;
 }
 
 export function mapEventToPhase(
   event: SanitizedHookEvent,
   config: PluginConfig,
-): { phase: string; active: boolean } {
+): { phase: string; phaseKey: PhaseKey; active: boolean } {
   switch (event.hookEventName) {
     case "SessionStart":
-      return { phase: "Ready", active: false };
+      return { phase: "Ready", phaseKey: "ready", active: false };
     case "PreInvocation":
     case "PostInvocation":
-      return { phase: "Thinking...", active: true };
+      return { phase: "Thinking...", phaseKey: "thinking", active: true };
     case "PreToolUse":
     case "PostToolUse":
-      return {
-        phase: event.toolName ? mapToolNameToPhase(event.toolName) : "Thinking...",
-        active: true,
-      };
+      return event.toolName
+        ? { ...mapToolNameToPhaseInfo(event.toolName), active: true }
+        : { phase: "Thinking...", phaseKey: "thinking", active: true };
     case "Stop":
-      return { phase: config.idleText || "Idle", active: false };
+      return {
+        phase: config.idleText || "Idle",
+        phaseKey: "idle",
+        active: false,
+      };
   }
+}
+
+export function formatAnimatedPhase(
+  session: SessionState,
+  style: AnimationStyle,
+  frameIndex: number,
+): string {
+  if (!session.active || style === "none") {
+    return session.phase;
+  }
+  const frames = ANIMATION_FRAMES[style]?.[session.phaseKey];
+  if (!frames || frames.length === 0) {
+    return session.phase;
+  }
+  const safeIdx = Math.abs(frameIndex) % frames.length;
+  return frames[safeIdx] ?? session.phase;
 }
 
 function isPrivateWorkspace(
@@ -175,13 +284,14 @@ function isPrivateWorkspace(
 }
 
 /**
- * Formats the current session state, user overrides, and privacy configuration into a Discord Rich Presence payload.
+ * Formats the current session state, animation frame, user overrides, and privacy settings into a Discord Rich Presence payload.
  */
 export function formatActivity(
   session: SessionState | null,
   config: PluginConfig,
   startTimestampSec: number,
   override: ManualOverride | null,
+  frameIndex = 0,
 ): DiscordActivity {
   const hidden =
     config.hideWorkspace || isPrivateWorkspace(session, config.privateWorkspaces);
@@ -199,7 +309,7 @@ export function formatActivity(
   if (override?.state && override.state.trim().length > 0) {
     stateText = override.state;
   } else if (session) {
-    stateText = session.phase;
+    stateText = formatAnimatedPhase(session, config.animationStyle, frameIndex);
   }
 
   const isActive = Boolean(session?.active);

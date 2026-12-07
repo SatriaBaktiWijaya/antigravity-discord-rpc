@@ -14,7 +14,7 @@ Use the `antigravity_discord_rpc` MCP tools to inspect and configure how Antigra
 ## Tools Available
 
 - `discord_rpc_status`: Inspect connection state (`connected`, `discord_not_running`, `client_id_missing`, `paused`, `disabled`), active Rich Presence payload, session count, and config path.
-- `discord_rpc_configure`: Update persisted settings (`clientId`, `hideWorkspace`, `privateWorkspaces`, `customWorkspaceLabel`, `showModel`, `idleText`, `largeImage`, `enabled`).
+- `discord_rpc_configure`: Update persisted settings (`clientId`, `hideWorkspace`, `privateWorkspaces`, `customWorkspaceLabel`, `showModel`, `idleText`, `animationStyle`, `largeImage`, `enabled`). Supported `animationStyle` presets: `"spinner"` (default), `"kaomoji"`, `"ascii-bar"`, or `"none"`.
 - `discord_rpc_set_presence`: Temporarily override `details` / `state`, or pass `clearOverride: true` to return to automatic hook-based updates.
 - `discord_rpc_pause` / `discord_rpc_resume`: Clear and pause Rich Presence or resume updates immediately.
 

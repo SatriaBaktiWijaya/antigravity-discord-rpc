@@ -30,6 +30,12 @@ var import_node_net3 = __toESM(require("node:net"), 1);
 var import_node_fs = __toESM(require("node:fs"), 1);
 var import_node_os = __toESM(require("node:os"), 1);
 var import_node_path = __toESM(require("node:path"), 1);
+var VALID_ANIMATION_STYLES = /* @__PURE__ */ new Set([
+  "spinner",
+  "kaomoji",
+  "ascii-bar",
+  "none"
+]);
 var DEFAULT_CLIENT_ID = "1579529336346771537";
 var DEFAULT_LARGE_IMAGE = "https://antigravity.google/assets/image/brand/antigravity-icon__full-color.png";
 function resolveDataDir(explicitDir) {
@@ -57,6 +63,7 @@ function getDefaultConfig() {
     showModel: true,
     privateWorkspaces: [],
     idleText: "Idle",
+    animationStyle: "spinner",
     largeImage: DEFAULT_LARGE_IMAGE,
     smallImageActive: "",
     smallImageIdle: ""
@@ -89,6 +96,7 @@ function normalizeConfig(stored, envClientId) {
     showModel: typeof stored.showModel === "boolean" ? stored.showModel : defaults.showModel,
     privateWorkspaces: Array.isArray(stored.privateWorkspaces) ? stored.privateWorkspaces.filter((item) => typeof item === "string").map((item) => item.trim()).filter((item) => item.length > 0) : defaults.privateWorkspaces,
     idleText: typeof stored.idleText === "string" && stored.idleText.trim().length > 0 ? stored.idleText.trim() : defaults.idleText,
+    animationStyle: typeof stored.animationStyle === "string" && VALID_ANIMATION_STYLES.has(stored.animationStyle) ? stored.animationStyle : defaults.animationStyle,
     largeImage: typeof stored.largeImage === "string" ? stored.largeImage.trim() : defaults.largeImage,
     smallImageActive: typeof stored.smallImageActive === "string" ? stored.smallImageActive.trim() : defaults.smallImageActive,
     smallImageIdle: typeof stored.smallImageIdle === "string" ? stored.smallImageIdle.trim() : defaults.smallImageIdle
@@ -439,36 +447,111 @@ var DiscordIpcClient = class extends import_node_events.EventEmitter {
 
 // src/tool_mapper.ts
 var TOOL_PHASE_MAP = {
-  read_file: "Reading & researching",
-  view_file: "Reading & researching",
-  view_file_outline: "Reading & researching",
-  view_code_item: "Reading & researching",
-  list_dir: "Reading & researching",
-  find_by_name: "Reading & researching",
-  grep_search: "Reading & researching",
-  search_web: "Reading & researching",
-  read_url_content: "Reading & researching",
-  list_resources: "Reading & researching",
-  read_resource: "Reading & researching",
-  edit_file: "Editing code",
-  write_file: "Editing code",
-  replace_file_content: "Editing code",
-  multi_replace_file_content: "Editing code",
-  run_command: "Running command",
-  command_status: "Running command",
-  send_command_input: "Running command",
-  manage_task: "Running command",
-  invoke_subagent: "Orchestrating agents",
-  send_message: "Orchestrating agents",
-  manage_subagents: "Orchestrating agents",
-  run_workflow: "Orchestrating agents",
-  swarm: "Orchestrating agents",
-  ask_question: "Planning & updating",
-  update_steps: "Planning & updating",
-  update_focus: "Planning & updating",
-  browser: "Browsing web",
-  browser_subagent: "Browsing web",
-  read_browser_page: "Browsing web"
+  read_file: { phase: "Reading & researching", phaseKey: "reading" },
+  view_file: { phase: "Reading & researching", phaseKey: "reading" },
+  view_file_outline: { phase: "Reading & researching", phaseKey: "reading" },
+  view_code_item: { phase: "Reading & researching", phaseKey: "reading" },
+  list_dir: { phase: "Reading & researching", phaseKey: "reading" },
+  find_by_name: { phase: "Reading & researching", phaseKey: "reading" },
+  grep_search: { phase: "Reading & researching", phaseKey: "reading" },
+  search_web: { phase: "Reading & researching", phaseKey: "reading" },
+  read_url_content: { phase: "Reading & researching", phaseKey: "reading" },
+  list_resources: { phase: "Reading & researching", phaseKey: "reading" },
+  read_resource: { phase: "Reading & researching", phaseKey: "reading" },
+  edit_file: { phase: "Editing code", phaseKey: "editing" },
+  write_file: { phase: "Editing code", phaseKey: "editing" },
+  replace_file_content: { phase: "Editing code", phaseKey: "editing" },
+  multi_replace_file_content: { phase: "Editing code", phaseKey: "editing" },
+  run_command: { phase: "Running command", phaseKey: "running" },
+  command_status: { phase: "Running command", phaseKey: "running" },
+  send_command_input: { phase: "Running command", phaseKey: "running" },
+  manage_task: { phase: "Running command", phaseKey: "running" },
+  invoke_subagent: { phase: "Orchestrating agents", phaseKey: "orchestrating" },
+  send_message: { phase: "Orchestrating agents", phaseKey: "orchestrating" },
+  manage_subagents: { phase: "Orchestrating agents", phaseKey: "orchestrating" },
+  run_workflow: { phase: "Orchestrating agents", phaseKey: "orchestrating" },
+  swarm: { phase: "Orchestrating agents", phaseKey: "orchestrating" },
+  ask_question: { phase: "Planning & updating", phaseKey: "planning" },
+  update_steps: { phase: "Planning & updating", phaseKey: "planning" },
+  update_focus: { phase: "Planning & updating", phaseKey: "planning" },
+  browser: { phase: "Browsing web", phaseKey: "browsing" },
+  browser_subagent: { phase: "Browsing web", phaseKey: "browsing" },
+  read_browser_page: { phase: "Browsing web", phaseKey: "browsing" }
+};
+var ANIMATION_FRAMES = {
+  spinner: {
+    thinking: ["\u280B Thinking.", "\u2819 Thinking..", "\u2839 Thinking...", "\u2838 Thinking..."],
+    planning: [
+      "[\u25A0\u25A1\u25A1] Planning.",
+      "[\u25A1\u25A0\u25A1] Planning..",
+      "[\u25A1\u25A1\u25A0] Planning...",
+      "[\u25A0\u25A1\u25A0] Planning..."
+    ],
+    editing: ["\u270E Editing code.", "\u270E Editing code..", "\u270E Editing code..."],
+    running: [">_ Running command.", ">_ Running command..", ">_ Running command..."],
+    reading: [
+      "\u25C8 Reading & researching.",
+      "\u25C7 Reading & researching..",
+      "\u25C8 Reading & researching..."
+    ],
+    orchestrating: [
+      "\u280B Orchestrating agents.",
+      "\u2819 Orchestrating agents..",
+      "\u2839 Orchestrating agents..."
+    ],
+    browsing: [
+      "\u25D0 Browsing web.",
+      "\u25D3 Browsing web..",
+      "\u25D1 Browsing web...",
+      "\u25D2 Browsing web..."
+    ],
+    tools: ["\u280B Using tools.", "\u2819 Using tools..", "\u2839 Using tools..."]
+  },
+  kaomoji: {
+    thinking: [
+      "(\u30FB_\u30FB) Thinking.",
+      "(\u30FB_\u30FB;) Thinking..",
+      "( \u2022\u0300_\u2022\u0301 )\u2727 Thinking..."
+    ],
+    planning: [
+      "(\u30FB\u03C9\u30FB)\u03C6 Planning.",
+      "(\uFFE3^\uFFE3)\u309E Planning..",
+      "(\u2728\uFF65\u03C9\uFF65) Planning..."
+    ],
+    editing: [
+      "(\uFF89\u25D5\u30EE\u25D5)\uFF89 Editing.",
+      "(\uFF89\u25D5\u30EE\u25D5)\uFF89*:\uFF65 Editing..",
+      "(\uFF89\u25D5\u30EE\u25D5)\uFF89*:\uFF65\uFF9F Editing..."
+    ],
+    running: ["(\u0E07'\u0300-'\u0301)\u0E07 Running.", "(\u0E07'\u0300-'\u0301)\u0E07 Running..", "(\u0E07'\u0300-'\u0301)\u0E07 Running..."],
+    reading: ["( \u30FB\u25C7\u30FB) Reading.", "( \uFF65\u03C9\uFF65) Reading..", "( \uFF65\u03C9\uFF65)b Reading..."],
+    orchestrating: [
+      "(\uFF40\uFF65\u03C9\uFF65\xB4) Agents.",
+      "(\uFF40\uFF65\u03C9\uFF65\xB4)\u309E Agents..",
+      "( \u2022\u0300 \u03C9 \u2022\u0301 ) Agents..."
+    ],
+    browsing: ["( \u25C9_\u25C9) Browsing.", "( \u25C9_\u25C9) Browsing..", "( \u25C9_\u25C9) Browsing..."],
+    tools: ["(\u2022\u0300\u1D17\u2022\u0301)\u0648 Tools.", "(\u2022\u0300\u1D17\u2022\u0301)\u0648 Tools..", "(\u2022\u0300\u1D17\u2022\u0301)\u0648 Tools..."]
+  },
+  "ascii-bar": {
+    thinking: [
+      "[=   ] Thinking...",
+      "[==  ] Thinking...",
+      "[ ===] Thinking...",
+      "[  ==] Thinking..."
+    ],
+    planning: ["[#--] Planning...", "[-#-] Planning...", "[--#] Planning..."],
+    editing: ["[=  ] Editing code", "[== ] Editing code", "[===] Editing code"],
+    running: [
+      "[$  ] Running command",
+      "[>$ ] Running command",
+      "[>> ] Running command"
+    ],
+    reading: ["[o  ] Reading...", "[oo ] Reading...", "[ooo] Reading..."],
+    orchestrating: ["[*  ] Agents...", "[** ] Agents...", "[***] Agents..."],
+    browsing: ["[~  ] Browsing...", "[~~ ] Browsing...", "[~~~] Browsing..."],
+    tools: ["[+  ] Using tools", "[++ ] Using tools", "[+++] Using tools"]
+  }
 };
 function clampDiscordText(text, fallback = "Antigravity") {
   const trimmed = text.trim();
@@ -481,9 +564,9 @@ function clampDiscordText(text, fallback = "Antigravity") {
   }
   return `${padded.slice(0, 125)}...`;
 }
-function mapToolNameToPhase(toolName) {
+function mapToolNameToPhaseInfo(toolName) {
   if (!toolName) {
-    return "Using tools";
+    return { phase: "Using tools", phaseKey: "tools" };
   }
   const normalized = toolName.trim().toLowerCase();
   const mapped = TOOL_PHASE_MAP[normalized];
@@ -491,29 +574,41 @@ function mapToolNameToPhase(toolName) {
     return mapped;
   }
   if (normalized.startsWith("browser_")) {
-    return "Browsing web";
+    return { phase: "Browsing web", phaseKey: "browsing" };
   }
   if (normalized.startsWith("mcp_")) {
-    return "Using external tools";
+    return { phase: "Using external tools", phaseKey: "tools" };
   }
-  return "Using tools";
+  return { phase: "Using tools", phaseKey: "tools" };
 }
 function mapEventToPhase(event, config) {
   switch (event.hookEventName) {
     case "SessionStart":
-      return { phase: "Ready", active: false };
+      return { phase: "Ready", phaseKey: "ready", active: false };
     case "PreInvocation":
     case "PostInvocation":
-      return { phase: "Thinking...", active: true };
+      return { phase: "Thinking...", phaseKey: "thinking", active: true };
     case "PreToolUse":
     case "PostToolUse":
-      return {
-        phase: event.toolName ? mapToolNameToPhase(event.toolName) : "Thinking...",
-        active: true
-      };
+      return event.toolName ? { ...mapToolNameToPhaseInfo(event.toolName), active: true } : { phase: "Thinking...", phaseKey: "thinking", active: true };
     case "Stop":
-      return { phase: config.idleText || "Idle", active: false };
+      return {
+        phase: config.idleText || "Idle",
+        phaseKey: "idle",
+        active: false
+      };
   }
+}
+function formatAnimatedPhase(session, style, frameIndex) {
+  if (!session.active || style === "none") {
+    return session.phase;
+  }
+  const frames = ANIMATION_FRAMES[style]?.[session.phaseKey];
+  if (!frames || frames.length === 0) {
+    return session.phase;
+  }
+  const safeIdx = Math.abs(frameIndex) % frames.length;
+  return frames[safeIdx] ?? session.phase;
 }
 function isPrivateWorkspace(session, privateWorkspaces) {
   if (!session || privateWorkspaces.length === 0) {
@@ -526,7 +621,7 @@ function isPrivateWorkspace(session, privateWorkspaces) {
     return target === lowerName || target === lowerPath || lowerPath.length > 0 && lowerPath.endsWith(`/${target}`) || lowerPath.length > 0 && lowerPath.endsWith(`\\${target}`);
   });
 }
-function formatActivity(session, config, startTimestampSec, override) {
+function formatActivity(session, config, startTimestampSec, override, frameIndex = 0) {
   const hidden = config.hideWorkspace || isPrivateWorkspace(session, config.privateWorkspaces);
   let detailsText = "Coding in Antigravity";
   if (override?.details && override.details.trim().length > 0) {
@@ -540,7 +635,7 @@ function formatActivity(session, config, startTimestampSec, override) {
   if (override?.state && override.state.trim().length > 0) {
     stateText = override.state;
   } else if (session) {
-    stateText = session.phase;
+    stateText = formatAnimatedPhase(session, config.animationStyle, frameIndex);
   }
   const isActive = Boolean(session?.active);
   const showModelTooltip = config.showModel && session?.modelName && session.modelName.length > 0 && session.modelName.toLowerCase() !== "auto";
@@ -574,6 +669,7 @@ var HOOK_FALLBACK_TTL_MS = 5 * 60 * 1e3;
 var HOOK_FALLBACK_LEASE_ID = -1;
 var LEASE_CHECK_INTERVAL_MS = 5e3;
 var MAX_SESSION_AGE_MS = 60 * 60 * 1e3;
+var DEFAULT_ANIMATION_INTERVAL_MS = 4500;
 function isPidAlive(pid) {
   if (!Number.isInteger(pid) || pid <= 0) {
     return false;
@@ -592,6 +688,7 @@ var PresenceDaemon = class {
   onExitRequested;
   leaseCheckIntervalMs;
   hookFallbackTtlMs;
+  animationIntervalMs;
   config;
   paused = false;
   sessions = /* @__PURE__ */ new Map();
@@ -607,9 +704,11 @@ var PresenceDaemon = class {
   lastError;
   lastPublishedJson = null;
   currentActivity = null;
+  animationFrame = 0;
   reconnectTimer = null;
   publishTimer = null;
   leaseTimer = null;
+  animationTimer = null;
   stopped = false;
   constructor(options = {}) {
     this.dataDir = resolveDataDir(options.dataDir);
@@ -618,6 +717,7 @@ var PresenceDaemon = class {
     this.onExitRequested = options.onExitRequested;
     this.leaseCheckIntervalMs = options.leaseCheckIntervalMs ?? LEASE_CHECK_INTERVAL_MS;
     this.hookFallbackTtlMs = options.hookFallbackTtlMs ?? HOOK_FALLBACK_TTL_MS;
+    this.animationIntervalMs = options.animationIntervalMs ?? DEFAULT_ANIMATION_INTERVAL_MS;
     this.config = loadConfig(this.dataDir);
   }
   async start() {
@@ -669,6 +769,7 @@ var PresenceDaemon = class {
       clearInterval(this.leaseTimer);
       this.leaseTimer = null;
     }
+    this.stopAnimationTimer();
     if (this.discord?.isConnected()) {
       try {
         await this.discord.setActivity(process.pid, null, 800);
@@ -786,13 +887,17 @@ var PresenceDaemon = class {
   }
   onHookEvent(event) {
     this.config = loadConfig(this.dataDir);
-    const { phase, active } = mapEventToPhase(event, this.config);
+    const { phase, phaseKey, active } = mapEventToPhase(event, this.config);
     const previous = this.sessions.get(event.conversationId);
+    if (previous?.phaseKey !== phaseKey) {
+      this.animationFrame = 0;
+    }
     this.sessions.set(event.conversationId, {
       conversationId: event.conversationId,
       workspacePath: event.workspacePath || previous?.workspacePath || "",
       workspaceName: event.workspaceName || previous?.workspaceName || "",
       phase,
+      phaseKey,
       active,
       modelName: event.modelName || previous?.modelName || "",
       updatedAt: event.timestamp
@@ -900,6 +1005,7 @@ var PresenceDaemon = class {
     }
     const shouldBeActive = this.config.enabled && !this.paused && this.config.clientId.length > 0;
     if (!shouldBeActive) {
+      this.stopAnimationTimer();
       if (this.reconnectTimer) {
         clearTimeout(this.reconnectTimer);
         this.reconnectTimer = null;
@@ -971,16 +1077,39 @@ var PresenceDaemon = class {
     }, delay);
     this.reconnectTimer.unref();
   }
+  stopAnimationTimer() {
+    if (this.animationTimer) {
+      clearInterval(this.animationTimer);
+      this.animationTimer = null;
+    }
+  }
+  syncAnimationTimer(activeSession) {
+    const shouldAnimate = !this.stopped && Boolean(this.discord?.isConnected()) && this.config.enabled && !this.paused && !this.manualOverride?.state && Boolean(activeSession?.active) && this.config.animationStyle !== "none";
+    if (!shouldAnimate) {
+      this.stopAnimationTimer();
+      return;
+    }
+    if (!this.animationTimer) {
+      this.animationTimer = setInterval(() => {
+        this.animationFrame += 1;
+        void this.publishCurrentActivity();
+      }, this.animationIntervalMs);
+      this.animationTimer.unref();
+    }
+  }
   async publishCurrentActivity() {
     if (this.stopped || !this.discord?.isConnected()) {
+      this.stopAnimationTimer();
       return;
     }
     const activeSession = this.activeConversationId ? this.sessions.get(this.activeConversationId) ?? null : null;
+    this.syncAnimationTimer(activeSession);
     const activity = formatActivity(
       activeSession,
       this.config,
       this.sessionStartTimestampSec,
-      this.manualOverride
+      this.manualOverride,
+      this.animationFrame
     );
     this.currentActivity = activity;
     const serialized = JSON.stringify(activity);
