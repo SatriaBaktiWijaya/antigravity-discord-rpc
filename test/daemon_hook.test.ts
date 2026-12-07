@@ -43,6 +43,7 @@ test("PresenceDaemon handles hook events, pause/resume, and lease shutdown", asy
 
   const daemon = new PresenceDaemon({
     dataDir: tempDir,
+    minPublishGapMs: 0,
     createDiscordClient: () => mockClient,
     onExitRequested: () => {
       exitRequested = true;
@@ -104,6 +105,7 @@ test("PresenceDaemon animates active Thinking phases and stops animating on Idle
   const daemon = new PresenceDaemon({
     dataDir: tempDir,
     animationIntervalMs: 80,
+    minPublishGapMs: 0,
     createDiscordClient: () => mockClient,
   });
 
@@ -153,6 +155,76 @@ test("PresenceDaemon animates active Thinking phases and stops animating on Idle
 
     await new Promise((r) => setTimeout(r, 200));
     assert.equal(mockClient.activities.length, countAtStop);
+  } finally {
+    await daemon.stop();
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  }
+});
+
+test("PresenceDaemon paces rapid bursts and retries Idle delivery on transient error", async () => {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "agy-pace-test-"));
+  let failIdleOnce = true;
+  class FlakyIdleClient extends MockDiscordClient {
+    override async setActivity(pid: number, activity: DiscordActivity | null): Promise<void> {
+      if (activity?.state === "Idle" && failIdleOnce) {
+        failIdleOnce = false;
+        throw new Error("Simulated transient RPC rate limit");
+      }
+      await super.setActivity(pid, activity);
+    }
+  }
+  const mockClient = new FlakyIdleClient();
+
+  const daemon = new PresenceDaemon({
+    dataDir: tempDir,
+    minPublishGapMs: 120,
+    createDiscordClient: () => mockClient,
+  });
+
+  try {
+    await daemon.start();
+    await sendControlRequest({ type: "register_lease", pid: process.pid }, tempDir);
+    await sendControlRequest(
+      {
+        type: "hook_event",
+        event: {
+          conversationId: "conv-pace",
+          workspacePath: "E:\\Coding\\Discord Plugin",
+          workspaceName: "Discord Plugin",
+          modelName: "auto",
+          hookEventName: "PreInvocation",
+          timestamp: Date.now(),
+        },
+      },
+      tempDir,
+    );
+    await new Promise((r) => setTimeout(r, 450));
+    assert.equal(mockClient.activities.at(-1)?.state, "⠋ Thinking.");
+
+    await sendControlRequest(
+      {
+        type: "hook_event",
+        event: {
+          conversationId: "conv-pace",
+          workspacePath: "E:\\Coding\\Discord Plugin",
+          workspaceName: "Discord Plugin",
+          modelName: "auto",
+          hookEventName: "Stop",
+          timestamp: Date.now(),
+        },
+      },
+      tempDir,
+    );
+
+    // Wait for cooldown + retry on transient failure
+    await new Promise((r) => setTimeout(r, 600));
+    assert.equal(mockClient.activities.at(-1)?.state, "Idle");
+
+    const statusRes = await sendControlRequest({ type: "get_status" }, tempDir);
+    assert.deepEqual(
+      statusRes.status?.recentEvents?.map((e) => e.hookEventName),
+      ["PreInvocation", "Stop"],
+    );
   } finally {
     await daemon.stop();
     fs.rmSync(tempDir, { recursive: true, force: true });

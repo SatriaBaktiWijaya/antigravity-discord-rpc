@@ -757,6 +757,8 @@ var HOOK_FALLBACK_LEASE_ID = -1;
 var LEASE_CHECK_INTERVAL_MS = 5e3;
 var MAX_SESSION_AGE_MS = 60 * 60 * 1e3;
 var DEFAULT_ANIMATION_INTERVAL_MS = 4500;
+var DEFAULT_MIN_PUBLISH_GAP_MS = 4e3;
+var MAX_RECENT_EVENTS = 15;
 function isPidAlive(pid) {
   if (!Number.isInteger(pid) || pid <= 0) {
     return false;
@@ -776,9 +778,11 @@ var PresenceDaemon = class {
   leaseCheckIntervalMs;
   hookFallbackTtlMs;
   animationIntervalMs;
+  minPublishGapMs;
   config;
   paused = false;
   sessions = /* @__PURE__ */ new Map();
+  recentEvents = [];
   activeConversationId = null;
   sessionStartTimestampSec = Math.floor(Date.now() / 1e3);
   manualOverride = null;
@@ -790,6 +794,7 @@ var PresenceDaemon = class {
   reconnectAttempt = 0;
   lastError;
   lastPublishedJson = null;
+  lastSetActivityAt = 0;
   currentActivity = null;
   animationFrame = 0;
   reconnectTimer = null;
@@ -805,6 +810,7 @@ var PresenceDaemon = class {
     this.leaseCheckIntervalMs = options.leaseCheckIntervalMs ?? LEASE_CHECK_INTERVAL_MS;
     this.hookFallbackTtlMs = options.hookFallbackTtlMs ?? HOOK_FALLBACK_TTL_MS;
     this.animationIntervalMs = options.animationIntervalMs ?? DEFAULT_ANIMATION_INTERVAL_MS;
+    this.minPublishGapMs = options.minPublishGapMs ?? DEFAULT_MIN_PUBLISH_GAP_MS;
     this.config = loadConfig(this.dataDir);
   }
   async start() {
@@ -888,6 +894,7 @@ var PresenceDaemon = class {
       leaseCount: this.leases.size,
       currentActivity: this.currentActivity,
       manualOverride: this.manualOverride,
+      recentEvents: this.recentEvents,
       config: this.config
     };
   }
@@ -974,6 +981,14 @@ var PresenceDaemon = class {
   }
   onHookEvent(event) {
     this.config = loadConfig(this.dataDir);
+    this.recentEvents.push({
+      hookEventName: event.hookEventName,
+      toolName: event.toolName,
+      timestamp: event.timestamp
+    });
+    if (this.recentEvents.length > MAX_RECENT_EVENTS) {
+      this.recentEvents.shift();
+    }
     const { phase, phaseKey, active } = mapEventToPhase(event, this.config);
     const previous = this.sessions.get(event.conversationId);
     if (previous?.phaseKey !== phaseKey) {
@@ -1203,13 +1218,20 @@ var PresenceDaemon = class {
     if (serialized === this.lastPublishedJson) {
       return;
     }
+    const elapsedSinceSend = Date.now() - this.lastSetActivityAt;
+    if (this.lastSetActivityAt > 0 && elapsedSinceSend < this.minPublishGapMs) {
+      this.schedulePublish(this.minPublishGapMs - elapsedSinceSend + 20);
+      return;
+    }
     try {
+      this.lastSetActivityAt = Date.now();
       await this.discord.setActivity(process.pid, activity);
       this.lastPublishedJson = serialized;
       this.lastError = void 0;
     } catch (err) {
       this.lastError = err instanceof Error ? err.message : String(err);
       this.lastPublishedJson = null;
+      this.schedulePublish(Math.max(this.minPublishGapMs, 200));
     }
   }
 };

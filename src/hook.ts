@@ -2,9 +2,9 @@ import path from "node:path";
 import { resolveDataDir } from "./config.js";
 import { ensureDaemonAndSend } from "./control_ipc.js";
 import { sanitizeHookInput } from "./tool_mapper.js";
-import type { RawHookInput } from "./types.js";
+import type { HookEventName, RawHookInput } from "./types.js";
 
-function readStdin(timeoutMs = 250): Promise<string> {
+function readStdin(timeoutMs = 1000): Promise<string> {
   return new Promise((resolve) => {
     let data = "";
     let finished = false;
@@ -29,20 +29,29 @@ function readStdin(timeoutMs = 250): Promise<string> {
   });
 }
 
+function formatHookStdout(eventName?: HookEventName): string {
+  if (eventName === "Stop") {
+    return '{"decision":"allow"}\n';
+  }
+  return "{}\n";
+}
+
 async function main(): Promise<void> {
+  let hookEventName: HookEventName | undefined;
   try {
     const rawText = await readStdin();
     if (rawText.trim().length > 0) {
       const parsed = JSON.parse(rawText) as RawHookInput;
       const sanitized = sanitizeHookInput(parsed);
       if (sanitized) {
+        hookEventName = sanitized.hookEventName;
         const daemonPath = path.resolve(__dirname, "daemon.cjs");
         const dataDir = resolveDataDir();
         await ensureDaemonAndSend(
           { type: "hook_event", event: sanitized },
           daemonPath,
           dataDir,
-          450,
+          1500,
         );
       }
     }
@@ -52,7 +61,7 @@ async function main(): Promise<void> {
     }
   } finally {
     // Always fail open so hooks never block or break the agent loop.
-    process.stdout.write("{}\n");
+    process.stdout.write(formatHookStdout(hookEventName));
   }
 }
 

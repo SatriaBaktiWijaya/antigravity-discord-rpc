@@ -114,6 +114,12 @@ export type ConnectionState =
   | "paused"
   | "disabled";
 
+export interface RecentHookEvent {
+  hookEventName: HookEventName;
+  toolName?: string;
+  timestamp: number;
+}
+
 export interface PresenceStatus {
   connectionState: ConnectionState;
   paused: boolean;
@@ -123,6 +129,7 @@ export interface PresenceStatus {
   leaseCount: number;
   currentActivity: DiscordActivity | null;
   manualOverride: ManualOverride | null;
+  recentEvents?: RecentHookEvent[];
   config: PluginConfig;
 }
 

@@ -186,7 +186,7 @@ function sanitizeHookInput(raw, now = Date.now()) {
 }
 
 // src/hook.ts
-function readStdin(timeoutMs = 250) {
+function readStdin(timeoutMs = 1e3) {
   return new Promise((resolve) => {
     let data = "";
     let finished = false;
@@ -208,20 +208,28 @@ function readStdin(timeoutMs = 250) {
     process.stdin.on("error", done);
   });
 }
+function formatHookStdout(eventName) {
+  if (eventName === "Stop") {
+    return '{"decision":"allow"}\n';
+  }
+  return "{}\n";
+}
 async function main() {
+  let hookEventName;
   try {
     const rawText = await readStdin();
     if (rawText.trim().length > 0) {
       const parsed = JSON.parse(rawText);
       const sanitized = sanitizeHookInput(parsed);
       if (sanitized) {
+        hookEventName = sanitized.hookEventName;
         const daemonPath = import_node_path4.default.resolve(__dirname, "daemon.cjs");
         const dataDir = resolveDataDir();
         await ensureDaemonAndSend(
           { type: "hook_event", event: sanitized },
           daemonPath,
           dataDir,
-          450
+          1500
         );
       }
     }
@@ -230,7 +238,7 @@ async function main() {
       console.error("[antigravity-discord-rpc hook]", err);
     }
   } finally {
-    process.stdout.write("{}\n");
+    process.stdout.write(formatHookStdout(hookEventName));
   }
 }
 void main();

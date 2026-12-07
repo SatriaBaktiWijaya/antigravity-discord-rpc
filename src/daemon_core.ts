@@ -14,6 +14,7 @@ import type {
   PartialPluginConfig,
   PluginConfig,
   PresenceStatus,
+  RecentHookEvent,
   SanitizedHookEvent,
   SessionState,
 } from "./types.js";
@@ -24,6 +25,8 @@ const HOOK_FALLBACK_LEASE_ID = -1;
 const LEASE_CHECK_INTERVAL_MS = 5000;
 const MAX_SESSION_AGE_MS = 60 * 60 * 1000;
 const DEFAULT_ANIMATION_INTERVAL_MS = 4500;
+const DEFAULT_MIN_PUBLISH_GAP_MS = 4000;
+const MAX_RECENT_EVENTS = 15;
 
 export interface DiscordClientLike {
   isConnected(): boolean;
@@ -45,6 +48,7 @@ export interface PresenceDaemonOptions {
   leaseCheckIntervalMs?: number;
   hookFallbackTtlMs?: number;
   animationIntervalMs?: number;
+  minPublishGapMs?: number;
 }
 
 interface LeaseEntry {
@@ -78,10 +82,12 @@ export class PresenceDaemon {
   private readonly leaseCheckIntervalMs: number;
   private readonly hookFallbackTtlMs: number;
   private readonly animationIntervalMs: number;
+  private readonly minPublishGapMs: number;
 
   private config: PluginConfig;
   private paused = false;
   private sessions = new Map<string, SessionState>();
+  private recentEvents: RecentHookEvent[] = [];
   private activeConversationId: string | null = null;
   private sessionStartTimestampSec = Math.floor(Date.now() / 1000);
   private manualOverride: ManualOverride | null = null;
@@ -94,6 +100,7 @@ export class PresenceDaemon {
   private reconnectAttempt = 0;
   private lastError: string | undefined;
   private lastPublishedJson: string | null = null;
+  private lastSetActivityAt = 0;
   private currentActivity: DiscordActivity | null = null;
   private animationFrame = 0;
 
@@ -114,6 +121,7 @@ export class PresenceDaemon {
     this.hookFallbackTtlMs = options.hookFallbackTtlMs ?? HOOK_FALLBACK_TTL_MS;
     this.animationIntervalMs =
       options.animationIntervalMs ?? DEFAULT_ANIMATION_INTERVAL_MS;
+    this.minPublishGapMs = options.minPublishGapMs ?? DEFAULT_MIN_PUBLISH_GAP_MS;
     this.config = loadConfig(this.dataDir);
   }
 
@@ -209,6 +217,7 @@ export class PresenceDaemon {
       leaseCount: this.leases.size,
       currentActivity: this.currentActivity,
       manualOverride: this.manualOverride,
+      recentEvents: this.recentEvents,
       config: this.config,
     };
   }
@@ -308,6 +317,15 @@ export class PresenceDaemon {
 
   private onHookEvent(event: SanitizedHookEvent): void {
     this.config = loadConfig(this.dataDir);
+    this.recentEvents.push({
+      hookEventName: event.hookEventName,
+      toolName: event.toolName,
+      timestamp: event.timestamp,
+    });
+    if (this.recentEvents.length > MAX_RECENT_EVENTS) {
+      this.recentEvents.shift();
+    }
+
     const { phase, phaseKey, active } = mapEventToPhase(event, this.config);
     const previous = this.sessions.get(event.conversationId);
 
@@ -587,13 +605,21 @@ export class PresenceDaemon {
       return;
     }
 
+    const elapsedSinceSend = Date.now() - this.lastSetActivityAt;
+    if (this.lastSetActivityAt > 0 && elapsedSinceSend < this.minPublishGapMs) {
+      this.schedulePublish(this.minPublishGapMs - elapsedSinceSend + 20);
+      return;
+    }
+
     try {
+      this.lastSetActivityAt = Date.now();
       await this.discord.setActivity(process.pid, activity);
       this.lastPublishedJson = serialized;
       this.lastError = undefined;
     } catch (err) {
       this.lastError = err instanceof Error ? err.message : String(err);
       this.lastPublishedJson = null;
+      this.schedulePublish(Math.max(this.minPublishGapMs, 200));
     }
   }
 }
