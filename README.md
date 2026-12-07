@@ -111,6 +111,10 @@ npm run build
 npm test
 ```
 
+## Contributing
+
+Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, build/bundle conventions, privacy guidelines, and PR checklists.
+
 ## License
 
 [MIT](LICENSE)
