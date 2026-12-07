@@ -119,27 +119,47 @@ export async function ensureDaemonAndSend(
   dataDir: string,
   timeoutMs = 1500,
 ): Promise<ControlResponse> {
+  let outdatedRetries = 0;
+
   try {
-    return await sendControlRequest(req, dataDir, Math.min(timeoutMs, 400));
+    const res = await sendControlRequest(req, dataDir, Math.min(timeoutMs, 400));
+    if (!res.outdated) {
+      return res;
+    }
+    outdatedRetries = 1;
+    await sleep(90);
   } catch (err) {
     if (!isConnectRefusedOrMissing(err)) {
       throw err;
     }
   }
 
-  spawnDetachedDaemon(daemonPath, dataDir);
+  if (outdatedRetries === 0) {
+    spawnDetachedDaemon(daemonPath, dataDir);
+  }
 
   const deadline = Date.now() + timeoutMs;
   let lastError: unknown;
+  let spawnedAfterOutdated = outdatedRetries === 0;
+
   while (Date.now() < deadline) {
     await sleep(40);
     const remaining = Math.max(100, deadline - Date.now());
     try {
-      return await sendControlRequest(req, dataDir, remaining);
+      const res = await sendControlRequest(req, dataDir, remaining);
+      if (res.outdated) {
+        await sleep(80);
+        continue;
+      }
+      return res;
     } catch (err) {
       lastError = err;
       if (!isConnectRefusedOrMissing(err)) {
         throw err;
+      }
+      if (!spawnedAfterOutdated) {
+        spawnDetachedDaemon(daemonPath, dataDir);
+        spawnedAfterOutdated = true;
       }
     }
   }

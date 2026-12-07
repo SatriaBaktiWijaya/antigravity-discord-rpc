@@ -78,8 +78,8 @@ test("PresenceDaemon handles hook events, pause/resume, and lease shutdown", asy
     assert.ok(mockClient);
     assert.equal(mockClient.connected, true);
     const latest = mockClient.activities.at(-1);
-    assert.equal(latest?.details, "Working on Discord Plugin • Gemini Pro");
-    assert.equal(latest?.state, "✎ Editing code.");
+    assert.equal(latest?.details, "Working on Discord Plugin");
+    assert.equal(latest?.state, "✎ Editing. • Gemini Pro");
 
     await sendControlRequest({ type: "pause" }, tempDir);
     const pausedStatus = await sendControlRequest({ type: "get_status" }, tempDir);
@@ -225,6 +225,62 @@ test("PresenceDaemon paces rapid bursts and retries Idle delivery on transient e
       statusRes.status?.recentEvents?.map((e) => e.hookEventName),
       ["PreInvocation", "Stop"],
     );
+  } finally {
+    await daemon.stop();
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  }
+});
+
+test("PresenceDaemon rejects older builds silently and restarts only on strictly newer buildTs", async () => {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "agy-buildts-test-"));
+  const mockClient = new MockDiscordClient();
+  let exitRequested = false;
+
+  const daemon = new PresenceDaemon({
+    dataDir: tempDir,
+    buildId: "0.1.0-v2",
+    buildTs: 2000,
+    minPublishGapMs: 0,
+    createDiscordClient: () => mockClient,
+    onExitRequested: () => {
+      exitRequested = true;
+    },
+  });
+
+  try {
+    await daemon.start();
+
+    // Older client heartbeat (buildTs: 1000 < 2000) must NOT trigger restart
+    const olderRes = await sendControlRequest(
+      { type: "heartbeat", pid: process.pid, buildId: "0.1.0-v1", buildTs: 1000 },
+      tempDir,
+    );
+    assert.equal(olderRes.ok, true);
+    assert.equal(olderRes.outdated, undefined);
+    assert.equal(exitRequested, false);
+
+    // Newer client hook (buildTs: 3000 > 2000) MUST trigger outdated restart
+    const newerRes = await sendControlRequest(
+      {
+        type: "hook_event",
+        buildId: "0.1.0-v3",
+        buildTs: 3000,
+        event: {
+          conversationId: "c-new",
+          workspacePath: "/app",
+          workspaceName: "app",
+          modelName: "auto",
+          hookEventName: "PreInvocation",
+          timestamp: Date.now(),
+        },
+      },
+      tempDir,
+    );
+    assert.equal(newerRes.ok, false);
+    assert.equal(newerRes.outdated, true);
+
+    await new Promise((r) => setTimeout(r, 120));
+    assert.equal(exitRequested, true);
   } finally {
     await daemon.stop();
     fs.rmSync(tempDir, { recursive: true, force: true });

@@ -70,31 +70,13 @@ const ANIMATION_FRAMES: Record<
 > = {
   spinner: {
     thinking: ["⠋ Thinking.", "⠙ Thinking..", "⠹ Thinking...", "⠸ Thinking..."],
-    planning: [
-      "[■□□] Planning.",
-      "[□■□] Planning..",
-      "[□□■] Planning...",
-      "[■□■] Planning...",
-    ],
-    editing: ["✎ Editing code.", "✎ Editing code..", "✎ Editing code..."],
-    running: [">_ Running command.", ">_ Running command..", ">_ Running command..."],
-    reading: [
-      "◈ Reading & researching.",
-      "◇ Reading & researching..",
-      "◈ Reading & researching...",
-    ],
-    orchestrating: [
-      "⠋ Orchestrating agents.",
-      "⠙ Orchestrating agents..",
-      "⠹ Orchestrating agents...",
-    ],
-    browsing: [
-      "◐ Browsing web.",
-      "◓ Browsing web..",
-      "◑ Browsing web...",
-      "◒ Browsing web...",
-    ],
-    tools: ["⠋ Using tools.", "⠙ Using tools..", "⠹ Using tools..."],
+    planning: ["[■□□] Plan.", "[□■□] Plan..", "[□□■] Plan...", "[■□■] Plan..."],
+    editing: ["✎ Editing.", "✎ Editing..", "✎ Editing..."],
+    running: [">_ Running.", ">_ Running..", ">_ Running..."],
+    reading: ["◈ Reading.", "◇ Reading..", "◈ Reading..."],
+    orchestrating: ["⠋ Agents.", "⠙ Agents..", "⠹ Agents..."],
+    browsing: ["◐ Browsing.", "◓ Browsing..", "◑ Browsing...", "◒ Browsing..."],
+    tools: ["⠋ Tools.", "⠙ Tools..", "⠹ Tools..."],
   },
   kaomoji: {
     thinking: [
@@ -103,43 +85,39 @@ const ANIMATION_FRAMES: Record<
       "( •̀_•́ )✧ Thinking...",
     ],
     planning: [
-      "(・ω・)φ Planning.",
-      "(￣^￣)ゞ Planning..",
-      "(✨･ω･) Planning...",
+      "(・ω・)φ Plan.",
+      "(￣^￣)ゞ Plan..",
+      "(✨･ω･) Plan...",
     ],
     editing: [
-      "(ﾉ◕ヮ◕)ﾉ Editing.",
-      "(ﾉ◕ヮ◕)ﾉ*:･ Editing..",
-      "(ﾉ◕ヮ◕)ﾉ*:･ﾟ Editing...",
+      "(ﾉ◕ヮ◕)ﾉ Edit.",
+      "(ﾉ◕ヮ◕)ﾉ*:･ Edit..",
+      "(ﾉ◕ヮ◕)ﾉ*:･ﾟ Edit...",
     ],
-    running: ["(ง'̀-'́)ง Running.", "(ง'̀-'́)ง Running..", "(ง'̀-'́)ง Running..."],
-    reading: ["( ・◇・) Reading.", "( ･ω･) Reading..", "( ･ω･)b Reading..."],
+    running: ["(ง'̀-'́)ง Run.", "(ง'̀-'́)ง Run..", "(ง'̀-'́)ง Run..."],
+    reading: ["( ・◇・) Read.", "( ･ω･) Read..", "( ･ω･)b Read..."],
     orchestrating: [
       "(｀･ω･´) Agents.",
       "(｀･ω･´)ゞ Agents..",
       "( •̀ ω •́ ) Agents...",
     ],
-    browsing: ["( ◉_◉) Browsing.", "( ◉_◉) Browsing..", "( ◉_◉) Browsing..."],
+    browsing: ["( ◉_◉) Browse.", "( ◉_◉) Browse..", "( ◉_◉) Browse..."],
     tools: ["(•̀ᴗ•́)و Tools.", "(•̀ᴗ•́)و Tools..", "(•̀ᴗ•́)و Tools..."],
   },
   "ascii-bar": {
     thinking: [
-      "[=   ] Thinking...",
-      "[==  ] Thinking...",
-      "[ ===] Thinking...",
-      "[  ==] Thinking...",
+      "[=   ] Thinking",
+      "[==  ] Thinking",
+      "[ ===] Thinking",
+      "[  ==] Thinking",
     ],
-    planning: ["[#--] Planning...", "[-#-] Planning...", "[--#] Planning..."],
-    editing: ["[=  ] Editing code", "[== ] Editing code", "[===] Editing code"],
-    running: [
-      "[$  ] Running command",
-      "[>$ ] Running command",
-      "[>> ] Running command",
-    ],
-    reading: ["[o  ] Reading...", "[oo ] Reading...", "[ooo] Reading..."],
-    orchestrating: ["[*  ] Agents...", "[** ] Agents...", "[***] Agents..."],
-    browsing: ["[~  ] Browsing...", "[~~ ] Browsing...", "[~~~] Browsing..."],
-    tools: ["[+  ] Using tools", "[++ ] Using tools", "[+++] Using tools"],
+    planning: ["[#--] Plan", "[-#-] Plan", "[--#] Plan"],
+    editing: ["[=  ] Editing", "[== ] Editing", "[===] Editing"],
+    running: ["[$  ] Running", "[>$ ] Running", "[>> ] Running"],
+    reading: ["[o  ] Reading", "[oo ] Reading", "[ooo] Reading"],
+    orchestrating: ["[*  ] Agents", "[** ] Agents", "[***] Agents"],
+    browsing: ["[~  ] Browsing", "[~~ ] Browsing", "[~~~] Browsing"],
+    tools: ["[+  ] Tools", "[++ ] Tools", "[+++] Tools"],
   },
 };
 
@@ -401,20 +379,20 @@ export function formatActivity(
   let detailsText = "Coding in Antigravity";
   if (override?.details && override.details.trim().length > 0) {
     detailsText = override.details;
-  } else {
-    const baseDetails = config.customWorkspaceLabel
-      ? config.customWorkspaceLabel
-      : session && session.workspaceName && !hidden
-        ? `Working on ${session.workspaceName}`
-        : "Coding in Antigravity";
-    detailsText = modelDisplay ? `${baseDetails} • ${modelDisplay}` : baseDetails;
+  } else if (config.customWorkspaceLabel) {
+    detailsText = config.customWorkspaceLabel;
+  } else if (session && session.workspaceName && !hidden) {
+    detailsText = `Working on ${session.workspaceName}`;
   }
 
   let stateText = config.idleText || "Idle";
   if (override?.state && override.state.trim().length > 0) {
     stateText = override.state;
-  } else if (session) {
-    stateText = formatAnimatedPhase(session, config.animationStyle, frameIndex);
+  } else {
+    const baseState = session
+      ? formatAnimatedPhase(session, config.animationStyle, frameIndex)
+      : config.idleText || "Idle";
+    stateText = modelDisplay ? `${baseState} • ${modelDisplay}` : baseState;
   }
 
   const isActive = Boolean(session?.active);

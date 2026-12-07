@@ -28,6 +28,11 @@ var import_node_path4 = __toESM(require("node:path"), 1);
 // src/config.ts
 var import_node_os = __toESM(require("node:os"), 1);
 var import_node_path = __toESM(require("node:path"), 1);
+function getBuildInfo() {
+  const buildId = true ? "0.1.0-9c2ed455" : "dev";
+  const buildTs = true ? 1796663113269 : 0;
+  return { buildId, buildTs };
+}
 function resolveDataDir(explicitDir) {
   const candidates = [
     explicitDir,
@@ -125,25 +130,43 @@ function spawnDetachedDaemon(daemonPath, dataDir) {
   child.unref();
 }
 async function ensureDaemonAndSend(req, daemonPath, dataDir, timeoutMs = 1500) {
+  let outdatedRetries = 0;
   try {
-    return await sendControlRequest(req, dataDir, Math.min(timeoutMs, 400));
+    const res = await sendControlRequest(req, dataDir, Math.min(timeoutMs, 400));
+    if (!res.outdated) {
+      return res;
+    }
+    outdatedRetries = 1;
+    await sleep(90);
   } catch (err) {
     if (!isConnectRefusedOrMissing(err)) {
       throw err;
     }
   }
-  spawnDetachedDaemon(daemonPath, dataDir);
+  if (outdatedRetries === 0) {
+    spawnDetachedDaemon(daemonPath, dataDir);
+  }
   const deadline = Date.now() + timeoutMs;
   let lastError;
+  let spawnedAfterOutdated = outdatedRetries === 0;
   while (Date.now() < deadline) {
     await sleep(40);
     const remaining = Math.max(100, deadline - Date.now());
     try {
-      return await sendControlRequest(req, dataDir, remaining);
+      const res = await sendControlRequest(req, dataDir, remaining);
+      if (res.outdated) {
+        await sleep(80);
+        continue;
+      }
+      return res;
     } catch (err) {
       lastError = err;
       if (!isConnectRefusedOrMissing(err)) {
         throw err;
+      }
+      if (!spawnedAfterOutdated) {
+        spawnDetachedDaemon(daemonPath, dataDir);
+        spawnedAfterOutdated = true;
       }
     }
   }
@@ -225,8 +248,9 @@ async function main() {
         hookEventName = sanitized.hookEventName;
         const daemonPath = import_node_path4.default.resolve(__dirname, "daemon.cjs");
         const dataDir = resolveDataDir();
+        const { buildId, buildTs } = getBuildInfo();
         await ensureDaemonAndSend(
-          { type: "hook_event", event: sanitized },
+          { type: "hook_event", event: sanitized, buildId, buildTs },
           daemonPath,
           dataDir,
           1500

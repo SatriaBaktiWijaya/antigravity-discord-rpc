@@ -1,6 +1,6 @@
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import path from "node:path";
-import { resolveDataDir } from "./config.js";
+import { getBuildInfo, resolveDataDir } from "./config.js";
 import { ensureDaemonAndSend, sendControlRequest } from "./control_ipc.js";
 import { createDiscordRpcMcpServer } from "./mcp_server.js";
 
@@ -15,9 +15,16 @@ async function main(): Promise<void> {
   await server.connect(transport);
 
   const register = async () => {
+    const { buildId, buildTs } = getBuildInfo();
     try {
       await ensureDaemonAndSend(
-        { type: "register_lease", pid: process.pid, ppid: process.ppid },
+        {
+          type: "register_lease",
+          pid: process.pid,
+          ppid: process.ppid,
+          buildId,
+          buildTs,
+        },
         daemonPath,
         dataDir,
         1500,
@@ -32,10 +39,12 @@ async function main(): Promise<void> {
   void register();
 
   const heartbeatTimer = setInterval(() => {
-    void sendControlRequest(
-      { type: "heartbeat", pid: process.pid },
+    const { buildId, buildTs } = getBuildInfo();
+    void ensureDaemonAndSend(
+      { type: "heartbeat", pid: process.pid, buildId, buildTs },
+      daemonPath,
       dataDir,
-      800,
+      1000,
     ).catch(() => register());
   }, HEARTBEAT_INTERVAL_MS);
   heartbeatTimer.unref();

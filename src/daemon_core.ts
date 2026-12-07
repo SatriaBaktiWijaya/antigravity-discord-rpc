@@ -1,7 +1,12 @@
 import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
-import { loadConfig, resolveDataDir, saveConfigPatch } from "./config.js";
+import {
+  getBuildInfo,
+  loadConfig,
+  resolveDataDir,
+  saveConfigPatch,
+} from "./config.js";
 import { getControlPipePath, sendControlRequest } from "./control_ipc.js";
 import { DiscordIpcClient } from "./discord_ipc.js";
 import { formatActivity, mapEventToPhase } from "./tool_mapper.js";
@@ -49,6 +54,8 @@ export interface PresenceDaemonOptions {
   hookFallbackTtlMs?: number;
   animationIntervalMs?: number;
   minPublishGapMs?: number;
+  buildId?: string;
+  buildTs?: number;
 }
 
 interface LeaseEntry {
@@ -83,6 +90,8 @@ export class PresenceDaemon {
   private readonly hookFallbackTtlMs: number;
   private readonly animationIntervalMs: number;
   private readonly minPublishGapMs: number;
+  private readonly buildId: string;
+  private readonly buildTs: number;
 
   private config: PluginConfig;
   private paused = false;
@@ -109,6 +118,7 @@ export class PresenceDaemon {
   private leaseTimer: NodeJS.Timeout | null = null;
   private animationTimer: NodeJS.Timeout | null = null;
   private stopped = false;
+  private restarting = false;
 
   constructor(options: PresenceDaemonOptions = {}) {
     this.dataDir = resolveDataDir(options.dataDir);
@@ -122,6 +132,9 @@ export class PresenceDaemon {
     this.animationIntervalMs =
       options.animationIntervalMs ?? DEFAULT_ANIMATION_INTERVAL_MS;
     this.minPublishGapMs = options.minPublishGapMs ?? DEFAULT_MIN_PUBLISH_GAP_MS;
+    const defaultBuild = getBuildInfo();
+    this.buildId = options.buildId ?? defaultBuild.buildId;
+    this.buildTs = options.buildTs ?? defaultBuild.buildTs;
     this.config = loadConfig(this.dataDir);
   }
 
@@ -218,11 +231,43 @@ export class PresenceDaemon {
       currentActivity: this.currentActivity,
       manualOverride: this.manualOverride,
       recentEvents: this.recentEvents,
+      buildId: this.buildId,
+      buildTs: this.buildTs,
       config: this.config,
     };
   }
 
+  private scheduleOutdatedRestart(): ControlResponse {
+    if (!this.restarting) {
+      this.restarting = true;
+      const timer = setTimeout(() => {
+        void this.shutdownFromZeroLeases();
+      }, 25);
+      timer.unref();
+    }
+    return { ok: false, outdated: true, error: "DAEMON_UPDATING" };
+  }
+
+  private isNewerClientBuild(req: ControlRequest): boolean {
+    if (
+      req.type !== "hook_event" &&
+      req.type !== "register_lease" &&
+      req.type !== "heartbeat"
+    ) {
+      return false;
+    }
+    return (
+      this.buildTs > 0 &&
+      typeof req.buildTs === "number" &&
+      req.buildTs > this.buildTs
+    );
+  }
+
   public async handleRequest(req: ControlRequest): Promise<ControlResponse> {
+    if (this.isNewerClientBuild(req)) {
+      return this.scheduleOutdatedRestart();
+    }
+
     switch (req.type) {
       case "hook_event":
         this.onHookEvent(req.event);

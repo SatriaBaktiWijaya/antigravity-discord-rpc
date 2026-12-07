@@ -12,21 +12,29 @@ An Antigravity plugin that displays your active Antigravity workspace and agent 
 
 ## Installation
 
-### Option A: Clone directly into Antigravity Plugins (Recommended)
+### Option A: One-Line Install / Update (Recommended)
 
 Because `dist/*.cjs` bundles are pre-built with zero external runtime dependencies, no `npm install` is required:
+
+**Windows (PowerShell):**
+
+```powershell
+irm https://raw.githubusercontent.com/SatriaBaktiWijaya/antigravity-discord-rpc/main/install.ps1 | iex
+```
+
+**macOS / Linux:**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/SatriaBaktiWijaya/antigravity-discord-rpc/main/install.sh | bash
+```
+
+### Option B: Manual Git Clone
 
 ```bash
 git clone https://github.com/SatriaBaktiWijaya/antigravity-discord-rpc.git ~/.gemini/config/plugins/antigravity-discord-rpc
 ```
 
-On Windows PowerShell:
-
-```powershell
-git clone https://github.com/SatriaBaktiWijaya/antigravity-discord-rpc.git "$env:USERPROFILE\.gemini\config\plugins\antigravity-discord-rpc"
-```
-
-### Option B: Register an existing local checkout via `plugins.json`
+### Option C: Register an existing local checkout via `plugins.json`
 
 Add the parent folder to `~/.gemini/config/plugins.json`:
 
@@ -73,3 +81,8 @@ npm run typecheck
 npm run build
 npm test
 ```
+
+## License
+
+[MIT](LICENSE)
+

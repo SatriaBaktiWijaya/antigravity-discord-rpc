@@ -30,6 +30,11 @@ var import_node_net3 = __toESM(require("node:net"), 1);
 var import_node_fs = __toESM(require("node:fs"), 1);
 var import_node_os = __toESM(require("node:os"), 1);
 var import_node_path = __toESM(require("node:path"), 1);
+function getBuildInfo() {
+  const buildId = true ? "0.1.0-9c2ed455" : "dev";
+  const buildTs = true ? 1796663113269 : 0;
+  return { buildId, buildTs };
+}
 var VALID_ANIMATION_STYLES = /* @__PURE__ */ new Set([
   "spinner",
   "kaomoji",
@@ -494,31 +499,13 @@ var TOOL_PHASE_MAP = {
 var ANIMATION_FRAMES = {
   spinner: {
     thinking: ["\u280B Thinking.", "\u2819 Thinking..", "\u2839 Thinking...", "\u2838 Thinking..."],
-    planning: [
-      "[\u25A0\u25A1\u25A1] Planning.",
-      "[\u25A1\u25A0\u25A1] Planning..",
-      "[\u25A1\u25A1\u25A0] Planning...",
-      "[\u25A0\u25A1\u25A0] Planning..."
-    ],
-    editing: ["\u270E Editing code.", "\u270E Editing code..", "\u270E Editing code..."],
-    running: [">_ Running command.", ">_ Running command..", ">_ Running command..."],
-    reading: [
-      "\u25C8 Reading & researching.",
-      "\u25C7 Reading & researching..",
-      "\u25C8 Reading & researching..."
-    ],
-    orchestrating: [
-      "\u280B Orchestrating agents.",
-      "\u2819 Orchestrating agents..",
-      "\u2839 Orchestrating agents..."
-    ],
-    browsing: [
-      "\u25D0 Browsing web.",
-      "\u25D3 Browsing web..",
-      "\u25D1 Browsing web...",
-      "\u25D2 Browsing web..."
-    ],
-    tools: ["\u280B Using tools.", "\u2819 Using tools..", "\u2839 Using tools..."]
+    planning: ["[\u25A0\u25A1\u25A1] Plan.", "[\u25A1\u25A0\u25A1] Plan..", "[\u25A1\u25A1\u25A0] Plan...", "[\u25A0\u25A1\u25A0] Plan..."],
+    editing: ["\u270E Editing.", "\u270E Editing..", "\u270E Editing..."],
+    running: [">_ Running.", ">_ Running..", ">_ Running..."],
+    reading: ["\u25C8 Reading.", "\u25C7 Reading..", "\u25C8 Reading..."],
+    orchestrating: ["\u280B Agents.", "\u2819 Agents..", "\u2839 Agents..."],
+    browsing: ["\u25D0 Browsing.", "\u25D3 Browsing..", "\u25D1 Browsing...", "\u25D2 Browsing..."],
+    tools: ["\u280B Tools.", "\u2819 Tools..", "\u2839 Tools..."]
   },
   kaomoji: {
     thinking: [
@@ -527,43 +514,39 @@ var ANIMATION_FRAMES = {
       "( \u2022\u0300_\u2022\u0301 )\u2727 Thinking..."
     ],
     planning: [
-      "(\u30FB\u03C9\u30FB)\u03C6 Planning.",
-      "(\uFFE3^\uFFE3)\u309E Planning..",
-      "(\u2728\uFF65\u03C9\uFF65) Planning..."
+      "(\u30FB\u03C9\u30FB)\u03C6 Plan.",
+      "(\uFFE3^\uFFE3)\u309E Plan..",
+      "(\u2728\uFF65\u03C9\uFF65) Plan..."
     ],
     editing: [
-      "(\uFF89\u25D5\u30EE\u25D5)\uFF89 Editing.",
-      "(\uFF89\u25D5\u30EE\u25D5)\uFF89*:\uFF65 Editing..",
-      "(\uFF89\u25D5\u30EE\u25D5)\uFF89*:\uFF65\uFF9F Editing..."
+      "(\uFF89\u25D5\u30EE\u25D5)\uFF89 Edit.",
+      "(\uFF89\u25D5\u30EE\u25D5)\uFF89*:\uFF65 Edit..",
+      "(\uFF89\u25D5\u30EE\u25D5)\uFF89*:\uFF65\uFF9F Edit..."
     ],
-    running: ["(\u0E07'\u0300-'\u0301)\u0E07 Running.", "(\u0E07'\u0300-'\u0301)\u0E07 Running..", "(\u0E07'\u0300-'\u0301)\u0E07 Running..."],
-    reading: ["( \u30FB\u25C7\u30FB) Reading.", "( \uFF65\u03C9\uFF65) Reading..", "( \uFF65\u03C9\uFF65)b Reading..."],
+    running: ["(\u0E07'\u0300-'\u0301)\u0E07 Run.", "(\u0E07'\u0300-'\u0301)\u0E07 Run..", "(\u0E07'\u0300-'\u0301)\u0E07 Run..."],
+    reading: ["( \u30FB\u25C7\u30FB) Read.", "( \uFF65\u03C9\uFF65) Read..", "( \uFF65\u03C9\uFF65)b Read..."],
     orchestrating: [
       "(\uFF40\uFF65\u03C9\uFF65\xB4) Agents.",
       "(\uFF40\uFF65\u03C9\uFF65\xB4)\u309E Agents..",
       "( \u2022\u0300 \u03C9 \u2022\u0301 ) Agents..."
     ],
-    browsing: ["( \u25C9_\u25C9) Browsing.", "( \u25C9_\u25C9) Browsing..", "( \u25C9_\u25C9) Browsing..."],
+    browsing: ["( \u25C9_\u25C9) Browse.", "( \u25C9_\u25C9) Browse..", "( \u25C9_\u25C9) Browse..."],
     tools: ["(\u2022\u0300\u1D17\u2022\u0301)\u0648 Tools.", "(\u2022\u0300\u1D17\u2022\u0301)\u0648 Tools..", "(\u2022\u0300\u1D17\u2022\u0301)\u0648 Tools..."]
   },
   "ascii-bar": {
     thinking: [
-      "[=   ] Thinking...",
-      "[==  ] Thinking...",
-      "[ ===] Thinking...",
-      "[  ==] Thinking..."
+      "[=   ] Thinking",
+      "[==  ] Thinking",
+      "[ ===] Thinking",
+      "[  ==] Thinking"
     ],
-    planning: ["[#--] Planning...", "[-#-] Planning...", "[--#] Planning..."],
-    editing: ["[=  ] Editing code", "[== ] Editing code", "[===] Editing code"],
-    running: [
-      "[$  ] Running command",
-      "[>$ ] Running command",
-      "[>> ] Running command"
-    ],
-    reading: ["[o  ] Reading...", "[oo ] Reading...", "[ooo] Reading..."],
-    orchestrating: ["[*  ] Agents...", "[** ] Agents...", "[***] Agents..."],
-    browsing: ["[~  ] Browsing...", "[~~ ] Browsing...", "[~~~] Browsing..."],
-    tools: ["[+  ] Using tools", "[++ ] Using tools", "[+++] Using tools"]
+    planning: ["[#--] Plan", "[-#-] Plan", "[--#] Plan"],
+    editing: ["[=  ] Editing", "[== ] Editing", "[===] Editing"],
+    running: ["[$  ] Running", "[>$ ] Running", "[>> ] Running"],
+    reading: ["[o  ] Reading", "[oo ] Reading", "[ooo] Reading"],
+    orchestrating: ["[*  ] Agents", "[** ] Agents", "[***] Agents"],
+    browsing: ["[~  ] Browsing", "[~~ ] Browsing", "[~~~] Browsing"],
+    tools: ["[+  ] Tools", "[++ ] Tools", "[+++] Tools"]
   }
 };
 function clampDiscordText(text, fallback = "Antigravity") {
@@ -712,15 +695,17 @@ function formatActivity(session, config, startTimestampSec, override, frameIndex
   let detailsText = "Coding in Antigravity";
   if (override?.details && override.details.trim().length > 0) {
     detailsText = override.details;
-  } else {
-    const baseDetails = config.customWorkspaceLabel ? config.customWorkspaceLabel : session && session.workspaceName && !hidden ? `Working on ${session.workspaceName}` : "Coding in Antigravity";
-    detailsText = modelDisplay ? `${baseDetails} \u2022 ${modelDisplay}` : baseDetails;
+  } else if (config.customWorkspaceLabel) {
+    detailsText = config.customWorkspaceLabel;
+  } else if (session && session.workspaceName && !hidden) {
+    detailsText = `Working on ${session.workspaceName}`;
   }
   let stateText = config.idleText || "Idle";
   if (override?.state && override.state.trim().length > 0) {
     stateText = override.state;
-  } else if (session) {
-    stateText = formatAnimatedPhase(session, config.animationStyle, frameIndex);
+  } else {
+    const baseState = session ? formatAnimatedPhase(session, config.animationStyle, frameIndex) : config.idleText || "Idle";
+    stateText = modelDisplay ? `${baseState} \u2022 ${modelDisplay}` : baseState;
   }
   const isActive = Boolean(session?.active);
   const largeText = modelDisplay ? `Google Antigravity \u2022 ${modelDisplay}` : "Google Antigravity";
@@ -779,6 +764,8 @@ var PresenceDaemon = class {
   hookFallbackTtlMs;
   animationIntervalMs;
   minPublishGapMs;
+  buildId;
+  buildTs;
   config;
   paused = false;
   sessions = /* @__PURE__ */ new Map();
@@ -802,6 +789,7 @@ var PresenceDaemon = class {
   leaseTimer = null;
   animationTimer = null;
   stopped = false;
+  restarting = false;
   constructor(options = {}) {
     this.dataDir = resolveDataDir(options.dataDir);
     this.pipePath = getControlPipePath(this.dataDir);
@@ -811,6 +799,9 @@ var PresenceDaemon = class {
     this.hookFallbackTtlMs = options.hookFallbackTtlMs ?? HOOK_FALLBACK_TTL_MS;
     this.animationIntervalMs = options.animationIntervalMs ?? DEFAULT_ANIMATION_INTERVAL_MS;
     this.minPublishGapMs = options.minPublishGapMs ?? DEFAULT_MIN_PUBLISH_GAP_MS;
+    const defaultBuild = getBuildInfo();
+    this.buildId = options.buildId ?? defaultBuild.buildId;
+    this.buildTs = options.buildTs ?? defaultBuild.buildTs;
     this.config = loadConfig(this.dataDir);
   }
   async start() {
@@ -895,10 +886,31 @@ var PresenceDaemon = class {
       currentActivity: this.currentActivity,
       manualOverride: this.manualOverride,
       recentEvents: this.recentEvents,
+      buildId: this.buildId,
+      buildTs: this.buildTs,
       config: this.config
     };
   }
+  scheduleOutdatedRestart() {
+    if (!this.restarting) {
+      this.restarting = true;
+      const timer = setTimeout(() => {
+        void this.shutdownFromZeroLeases();
+      }, 25);
+      timer.unref();
+    }
+    return { ok: false, outdated: true, error: "DAEMON_UPDATING" };
+  }
+  isNewerClientBuild(req) {
+    if (req.type !== "hook_event" && req.type !== "register_lease" && req.type !== "heartbeat") {
+      return false;
+    }
+    return this.buildTs > 0 && typeof req.buildTs === "number" && req.buildTs > this.buildTs;
+  }
   async handleRequest(req) {
+    if (this.isNewerClientBuild(req)) {
+      return this.scheduleOutdatedRestart();
+    }
     switch (req.type) {
       case "hook_event":
         this.onHookEvent(req.event);

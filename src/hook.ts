@@ -1,5 +1,5 @@
 import path from "node:path";
-import { resolveDataDir } from "./config.js";
+import { getBuildInfo, resolveDataDir } from "./config.js";
 import { ensureDaemonAndSend } from "./control_ipc.js";
 import { sanitizeHookInput } from "./tool_mapper.js";
 import type { HookEventName, RawHookInput } from "./types.js";
@@ -47,8 +47,9 @@ async function main(): Promise<void> {
         hookEventName = sanitized.hookEventName;
         const daemonPath = path.resolve(__dirname, "daemon.cjs");
         const dataDir = resolveDataDir();
+        const { buildId, buildTs } = getBuildInfo();
         await ensureDaemonAndSend(
-          { type: "hook_event", event: sanitized },
+          { type: "hook_event", event: sanitized, buildId, buildTs },
           daemonPath,
           dataDir,
           1500,

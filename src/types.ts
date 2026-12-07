@@ -130,14 +130,28 @@ export interface PresenceStatus {
   currentActivity: DiscordActivity | null;
   manualOverride: ManualOverride | null;
   recentEvents?: RecentHookEvent[];
+  buildId?: string;
+  buildTs?: number;
   config: PluginConfig;
 }
 
 export type ControlRequest =
-  | { type: "hook_event"; event: SanitizedHookEvent; leasePid?: number }
-  | { type: "register_lease"; pid: number; ppid?: number }
+  | {
+      type: "hook_event";
+      event: SanitizedHookEvent;
+      leasePid?: number;
+      buildId?: string;
+      buildTs?: number;
+    }
+  | {
+      type: "register_lease";
+      pid: number;
+      ppid?: number;
+      buildId?: string;
+      buildTs?: number;
+    }
   | { type: "unregister_lease"; pid: number }
-  | { type: "heartbeat"; pid: number }
+  | { type: "heartbeat"; pid: number; buildId?: string; buildTs?: number }
   | { type: "configure"; patch: PartialPluginConfig }
   | { type: "set_override"; override: ManualOverride | null }
   | { type: "pause" }
@@ -146,6 +160,7 @@ export type ControlRequest =
 
 export interface ControlResponse {
   ok: boolean;
+  outdated?: boolean;
   error?: string;
   status?: PresenceStatus;
 }

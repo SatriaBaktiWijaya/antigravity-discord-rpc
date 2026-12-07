@@ -92,8 +92,8 @@ test("formatActivity enforces hideWorkspace and privateWorkspaces", () => {
   };
 
   const visible = formatActivity(session, cfg, 1700000000, null);
-  assert.equal(visible.details, "Working on top-secret • Gemini 3 Pro");
-  assert.equal(visible.state, "✎ Editing code.");
+  assert.equal(visible.details, "Working on top-secret");
+  assert.equal(visible.state, "✎ Editing. • Gemini 3 Pro");
   assert.equal(visible.assets?.large_image, cfg.largeImage);
   assert.equal(visible.assets?.large_text, "Google Antigravity • Gemini 3 Pro");
   assert.equal(visible.assets?.small_image, cfg.smallImageGemini);
@@ -106,7 +106,7 @@ test("formatActivity enforces hideWorkspace and privateWorkspaces", () => {
     null,
     2,
   );
-  assert.equal(staticActivity.state, "Editing code");
+  assert.equal(staticActivity.state, "Editing code • Gemini 3 Pro");
 
   const hiddenGlobal = formatActivity(
     session,
@@ -114,7 +114,8 @@ test("formatActivity enforces hideWorkspace and privateWorkspaces", () => {
     1700000000,
     null,
   );
-  assert.equal(hiddenGlobal.details, "Coding in Antigravity • Gemini 3 Pro");
+  assert.equal(hiddenGlobal.details, "Coding in Antigravity");
+  assert.equal(hiddenGlobal.state, "✎ Editing. • Gemini 3 Pro");
 
   const hiddenByList = formatActivity(
     session,
@@ -122,7 +123,7 @@ test("formatActivity enforces hideWorkspace and privateWorkspaces", () => {
     1700000000,
     null,
   );
-  assert.equal(hiddenByList.details, "Coding in Antigravity • Gemini 3 Pro");
+  assert.equal(hiddenByList.details, "Coding in Antigravity");
 
   const noModelActivity = formatActivity(
     session,
@@ -131,6 +132,7 @@ test("formatActivity enforces hideWorkspace and privateWorkspaces", () => {
     null,
   );
   assert.equal(noModelActivity.details, "Working on top-secret");
+  assert.equal(noModelActivity.state, "✎ Editing.");
   assert.equal(noModelActivity.assets?.small_image, undefined);
 
   const overridden = formatActivity(session, cfg, 1700000000, {
@@ -161,15 +163,15 @@ test("formatActivity cycles animation presets for thinking and planning", () => 
 
   assert.equal(formatActivity(thinking, cfg, 100, null, 0).state, "⠋ Thinking.");
   assert.equal(formatActivity(thinking, cfg, 100, null, 1).state, "⠙ Thinking..");
-  assert.equal(formatActivity(planning, cfg, 100, null, 0).state, "[■□□] Planning.");
-  assert.equal(formatActivity(planning, cfg, 100, null, 1).state, "[□■□] Planning..");
+  assert.equal(formatActivity(planning, cfg, 100, null, 0).state, "[■□□] Plan.");
+  assert.equal(formatActivity(planning, cfg, 100, null, 1).state, "[□■□] Plan..");
   assert.equal(
     formatActivity(thinking, { ...cfg, animationStyle: "kaomoji" }, 100, null, 0).state,
     "(・_・) Thinking.",
   );
   assert.equal(
     formatActivity(planning, { ...cfg, animationStyle: "ascii-bar" }, 100, null, 1).state,
-    "[-#-] Planning...",
+    "[-#-] Plan",
   );
 });
 
@@ -198,7 +200,8 @@ test("detectModelProvider and formatModelDisplayName handle Gemini, Claude, and 
     updatedAt: 1000,
   };
   const claudeActivity = formatActivity(claudeSession, cfg, 100, null, 0);
-  assert.equal(claudeActivity.details, "Working on app • Claude Sonnet 4.5");
+  assert.equal(claudeActivity.details, "Working on app");
+  assert.equal(claudeActivity.state, "⠋ Thinking. • Claude Sonnet 4.5");
   assert.equal(claudeActivity.assets?.small_image, cfg.smallImageClaude);
 
   const gptActivity = formatActivity(
@@ -208,7 +211,8 @@ test("detectModelProvider and formatModelDisplayName handle Gemini, Claude, and 
     null,
     0,
   );
-  assert.equal(gptActivity.details, "Working on app • GPT-4o");
+  assert.equal(gptActivity.details, "Working on app");
+  assert.equal(gptActivity.state, "⠋ Thinking. • GPT-4o");
   assert.equal(gptActivity.assets?.small_image, cfg.smallImageOpenai);
 });
 

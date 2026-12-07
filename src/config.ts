@@ -3,6 +3,17 @@ import os from "node:os";
 import path from "node:path";
 import type { AnimationStyle, PartialPluginConfig, PluginConfig } from "./types.js";
 
+declare const __PLUGIN_BUILD_ID__: string | undefined;
+declare const __PLUGIN_BUILD_TS__: number | undefined;
+
+export function getBuildInfo(): { buildId: string; buildTs: number } {
+  const buildId =
+    typeof __PLUGIN_BUILD_ID__ === "string" ? __PLUGIN_BUILD_ID__ : "dev";
+  const buildTs =
+    typeof __PLUGIN_BUILD_TS__ === "number" ? __PLUGIN_BUILD_TS__ : 0;
+  return { buildId, buildTs };
+}
+
 const VALID_ANIMATION_STYLES = new Set<AnimationStyle>([
   "spinner",
   "kaomoji",
