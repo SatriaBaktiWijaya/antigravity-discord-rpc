@@ -26,7 +26,17 @@ An Antigravity plugin that displays your active Antigravity workspace and agent 
 
 ## Installation
 
-### Option A: One-Line Install / Update (Recommended)
+### Quick Install via Antigravity Chat (Easiest)
+
+Paste this prompt directly into an **Antigravity** chat—your agent will download and register the plugin (and companion Antigravity IDE extension if installed) automatically:
+
+```text
+Install the Discord Rich Presence plugin from https://github.com/SatriaBaktiWijaya/antigravity-discord-rpc into my Antigravity plugins folder (using install.ps1 on Windows or install.sh on macOS/Linux, or git clone to ~/.gemini/config/plugins/antigravity-discord-rpc), verify the files, and give me the plugin customization link.
+```
+
+Then open a **new chat** (or restart Antigravity) with **Discord Desktop** running!
+
+### Option A: One-Line Terminal Install / Update
 
 Because `dist/*.cjs` bundles are pre-built with zero external runtime dependencies, no `npm install` is required:
 
