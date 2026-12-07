@@ -1,0 +1,116 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import test from "node:test";
+import { EventEmitter } from "node:events";
+import { sendControlRequest } from "../src/control_ipc.js";
+import { PresenceDaemon, type DiscordClientLike } from "../src/daemon_core.js";
+import type { DiscordActivity } from "../src/types.js";
+
+class MockDiscordClient extends EventEmitter implements DiscordClientLike {
+  public connected = false;
+  public activities: Array<DiscordActivity | null> = [];
+  public lastClientId = "";
+
+  isConnected(): boolean {
+    return this.connected;
+  }
+
+  getUserTag(): string | undefined {
+    return this.connected ? "mock-user" : undefined;
+  }
+
+  async connect(clientId: string): Promise<void> {
+    this.lastClientId = clientId;
+    this.connected = true;
+  }
+
+  async setActivity(_pid: number, activity: DiscordActivity | null): Promise<void> {
+    this.activities.push(activity);
+  }
+
+  close(): void {
+    this.connected = false;
+  }
+}
+
+test("PresenceDaemon handles hook events, pause/resume, and lease shutdown", async () => {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "agy-discord-test-"));
+  const mockClient = new MockDiscordClient();
+  let exitRequested = false;
+
+  const daemon = new PresenceDaemon({
+    dataDir: tempDir,
+    createDiscordClient: () => mockClient,
+    onExitRequested: () => {
+      exitRequested = true;
+    },
+  });
+
+  try {
+    await daemon.start();
+    await sendControlRequest(
+      { type: "register_lease", pid: process.pid },
+      tempDir,
+    );
+
+    const hookRes = await sendControlRequest(
+      {
+        type: "hook_event",
+        event: {
+          conversationId: "conv-1",
+          workspacePath: "E:\\Coding\\Discord Plugin",
+          workspaceName: "Discord Plugin",
+          modelName: "gemini-pro",
+          hookEventName: "PreToolUse",
+          toolName: "edit_file",
+          timestamp: Date.now(),
+        },
+      },
+      tempDir,
+    );
+    assert.equal(hookRes.ok, true);
+
+    await new Promise((r) => setTimeout(r, 500));
+    assert.ok(mockClient);
+    assert.equal(mockClient.connected, true);
+    const latest = mockClient.activities.at(-1);
+    assert.equal(latest?.details, "Working on Discord Plugin");
+    assert.equal(latest?.state, "Editing code");
+
+    await sendControlRequest({ type: "pause" }, tempDir);
+    const pausedStatus = await sendControlRequest({ type: "get_status" }, tempDir);
+    assert.equal(pausedStatus.status?.connectionState, "paused");
+
+    await sendControlRequest({ type: "resume" }, tempDir);
+    const resumedStatus = await sendControlRequest({ type: "get_status" }, tempDir);
+    assert.equal(resumedStatus.status?.connectionState, "connected");
+
+    await sendControlRequest({ type: "unregister_lease", pid: process.pid }, tempDir);
+    await new Promise((r) => setTimeout(r, 150));
+    assert.equal(exitRequested, true);
+  } finally {
+    await daemon.stop();
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  }
+});
+
+test("built dist/hook.cjs returns {} fail-open even on invalid or empty stdin", () => {
+  const hookPath = path.resolve("dist/hook.cjs");
+  assert.equal(fs.existsSync(hookPath), true, "dist/hook.cjs must be built before test");
+
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "agy-hook-test-"));
+  try {
+    const invalidRes = spawnSync(process.execPath, [hookPath], {
+      input: "{not-valid-json",
+      encoding: "utf8",
+      env: { ...process.env, ANTIGRAVITY_DISCORD_DATA_DIR: tempDir },
+    });
+    assert.equal(invalidRes.status, 0);
+    assert.equal(invalidRes.stdout.trim(), "{}");
+  } finally {
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  }
+});

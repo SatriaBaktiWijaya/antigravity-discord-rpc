@@ -1,22 +1,73 @@
 # Antigravity Discord RPC
 
-An Antigravity plugin that displays your active workspace and agent activity as **Discord Rich Presence** on your Discord profile.
+An Antigravity plugin that displays your active Antigravity workspace and agent activity as **Discord Rich Presence** on your Discord profile—across **Antigravity 2.0**, **Antigravity IDE**, and **Antigravity CLI**.
 
-> **Status:** Initial repository scaffold (`v0.1.0`). Implementation of the MCP server, lifecycle hooks, and skill is in progress.
+## Features
 
-## Planned Architecture
+- **Automatic Agent Phase Tracking (`hooks.json`):** Updates Discord as Antigravity transitions between `Thinking...`, `Reading & researching`, `Editing code`, `Running command`, `Orchestrating agents`, and `Idle`.
+- **Zero-Config Default Branding:** Ships with a public default Discord Application ID and the official Google Antigravity brand mark (`assets/logo.svg` & `assets/antigravity-icon.png`).
+- **Privacy First:** Never forwards or stores user prompts (`lastUserInput`) or tool/command arguments (`toolCall.args`). Includes `hideWorkspace`, `privateWorkspaces`, and `customWorkspaceLabel` options.
+- **Persistent Multi-Window Coordinator:** A singleton background daemon keeps your Discord IPC connection alive across idle turns and multi-window sessions, clearing Discord Rich Presence automatically when Antigravity exits.
+- **MCP Controls & Skill (`mcp_config.json`, `skills/discord-rpc/`):** Inspect status, configure privacy, override text, or pause/resume right from chat.
 
-- **`plugin.json`** — Plugin manifest and metadata.
-- **`mcp_config.json`** — Local Stdio MCP server maintaining a persistent IPC connection to the local Discord desktop client and exposing Rich Presence control tools.
-- **`hooks.json`** — Antigravity lifecycle hooks (`SessionStart`, `PreInvocation`, `PreToolUse`, `PostToolUse`, `Stop`) to automatically update Rich Presence when the agent starts, runs tools, or finishes a turn.
-- **`skills/`** — Skill instructions for configuring your Discord Application ID, privacy toggles (e.g. hiding workspace names), and manual presence overrides.
+## Installation
 
-## Prerequisites (Planned)
+### Option A: Clone directly into Antigravity Plugins (Recommended)
 
-- [Discord Desktop Client](https://discord.com/download) running locally (IPC socket/pipe).
-- A Discord Application created in the [Discord Developer Portal](https://discord.com/developers/applications) for the Client ID and Rich Presence assets.
-- Node.js (for the local RPC bridge and MCP server).
+Because `dist/*.cjs` bundles are pre-built with zero external runtime dependencies, no `npm install` is required:
 
-## License
+```bash
+git clone https://github.com/SatriaBaktiWijaya/antigravity-discord-rpc.git ~/.gemini/config/plugins/antigravity-discord-rpc
+```
 
-TBD
+On Windows PowerShell:
+
+```powershell
+git clone https://github.com/SatriaBaktiWijaya/antigravity-discord-rpc.git "$env:USERPROFILE\.gemini\config\plugins\antigravity-discord-rpc"
+```
+
+### Option B: Register an existing local checkout via `plugins.json`
+
+Add the parent folder to `~/.gemini/config/plugins.json`:
+
+```json
+{
+  "entries": [
+    {
+      "path": "E:/Coding",
+      "include_only": ["Discord Plugin"]
+    }
+  ]
+}
+```
+
+## Configuration
+
+Settings can be updated in chat via the `discord_rpc_configure` MCP tool (or by editing `config.json` inside the plugin's persistent `PLUGIN_DATA` directory, defaulting to `~/.gemini/antigravity-discord-rpc/config.json`):
+
+| Field | Default | Description |
+| :--- | :--- | :--- |
+| `clientId` | `1579529336346771537` | Discord Application ID (overridable via `ANTIGRAVITY_DISCORD_CLIENT_ID`) |
+| `enabled` | `true` | Enable or disable Rich Presence |
+| `hideWorkspace` | `false` | Mask all workspace names as `"Coding in Antigravity"` |
+| `privateWorkspaces` | `[]` | Specific folder names or paths to mask |
+| `customWorkspaceLabel` | `""` | Custom first-line details label |
+| `showModel` | `true` | Show model name in icon tooltip when non-`auto` |
+| `idleText` | `"Idle"` | Status shown after a turn finishes (`Stop` hook) |
+| `largeImage` | Official `antigravity.google` PNG URL | HTTPS image URL or Discord Developer Portal asset key |
+
+### Using Your Own Discord Application (Optional)
+
+1. Open the [Discord Developer Portal](https://discord.com/developers/applications) and click **New Application** (the application name is shown after `Playing ...`).
+2. Copy the **Application ID** from **General Information** (no bot token needed).
+3. *(Optional)* Under **Rich Presence -> Art Assets**, upload `assets/antigravity-icon.png` (`540x540`) as `antigravity`.
+4. Ask Antigravity to run `discord_rpc_configure` with your `clientId` (and `largeImage: "antigravity"` if uploaded).
+
+## Development
+
+```bash
+npm install
+npm run typecheck
+npm run build
+npm test
+```

@@ -3,6 +3,7 @@
   "displayName": "Discord Rich Presence",
   "description": "Display your active Antigravity workspace and agent activity as Discord Rich Presence on your profile.",
   "version": "0.1.0",
+  "logo": "assets/logo.svg",
   "author": {
     "name": "Satria Bakti Wijaya",
     "url": "https://github.com/SatriaBaktiWijaya"

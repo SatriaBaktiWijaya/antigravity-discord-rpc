@@ -1,0 +1,21 @@
+{
+  "name": "antigravity-discord-rpc",
+  "version": "0.1.0",
+  "description": "Antigravity plugin for Discord Rich Presence: display your Antigravity workspace and agent activity on Discord.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "node esbuild.config.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node test/run_tests.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.9.3"
+  }
+}
