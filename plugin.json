@@ -1,0 +1,20 @@
+{
+  "name": "antigravity-discord-rpc",
+  "displayName": "Discord Rich Presence",
+  "description": "Display your active Antigravity workspace and agent activity as Discord Rich Presence on your profile.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Satria Bakti Wijaya",
+    "url": "https://github.com/SatriaBaktiWijaya"
+  },
+  "homepage": "https://github.com/SatriaBaktiWijaya/antigravity-discord-rpc",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/SatriaBaktiWijaya/antigravity-discord-rpc"
+  },
+  "suggestedPrompts": [
+    "Set up my Discord Rich Presence application ID and preferences",
+    "Show my current workspace and agent status on Discord",
+    "Pause or clear my Discord Rich Presence activity"
+  ]
+}
