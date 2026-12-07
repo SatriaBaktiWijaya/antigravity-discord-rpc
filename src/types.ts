@@ -52,18 +52,24 @@ export type PhaseKey =
   | "tools"
   | "idle";
 
+export type ModelProvider = "gemini" | "claude" | "openai";
+
 export interface PluginConfig {
   clientId: string;
   enabled: boolean;
   hideWorkspace: boolean;
   customWorkspaceLabel: string;
   showModel: boolean;
+  showModelBadge: boolean;
   privateWorkspaces: string[];
   idleText: string;
   animationStyle: AnimationStyle;
   largeImage: string;
   smallImageActive: string;
   smallImageIdle: string;
+  smallImageGemini: string;
+  smallImageClaude: string;
+  smallImageOpenai: string;
 }
 
 export type PartialPluginConfig = Partial<PluginConfig>;

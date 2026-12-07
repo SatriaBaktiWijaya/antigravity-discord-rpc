@@ -91,7 +91,11 @@ export function createDiscordRpcMcpServer(deps: McpServerDeps): McpServer {
         showModel: z
           .boolean()
           .optional()
-          .describe("Show active AI model name in the large icon tooltip"),
+          .describe("Show active AI model name on the Rich Presence card and tooltip"),
+        showModelBadge: z
+          .boolean()
+          .optional()
+          .describe("Show model family corner badge (Gemini, Claude, ChatGPT/OpenAI)"),
         privateWorkspaces: z
           .array(z.string())
           .optional()
@@ -122,6 +126,7 @@ export function createDiscordRpcMcpServer(deps: McpServerDeps): McpServer {
       if (args.customWorkspaceLabel !== undefined)
         patch.customWorkspaceLabel = args.customWorkspaceLabel;
       if (args.showModel !== undefined) patch.showModel = args.showModel;
+      if (args.showModelBadge !== undefined) patch.showModelBadge = args.showModelBadge;
       if (args.privateWorkspaces !== undefined)
         patch.privateWorkspaces = args.privateWorkspaces;
       if (args.idleText !== undefined) patch.idleText = args.idleText;

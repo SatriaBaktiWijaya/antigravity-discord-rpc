@@ -5,7 +5,7 @@ An Antigravity plugin that displays your active Antigravity workspace and agent 
 ## Features
 
 - **Automatic Agent Phase Tracking (`hooks.json`):** Updates Discord as Antigravity transitions between `Thinking...`, `Planning...`, `Reading & researching`, `Editing code`, `Running command`, `Orchestrating agents`, and `Idle`—with rate-safe ASCII spinner animations while active.
-- **Zero-Config Default Branding:** Ships with a public default Discord Application ID, a Discord mark plugin icon (`assets/logo.svg`), and the official Google Antigravity brand mark (`assets/antigravity-icon.png`) for your Discord Rich Presence card.
+- **Zero-Config Default Branding:** Ships with a public default Discord Application ID, a Discord mark plugin icon (`assets/logo.svg`), the official Google Antigravity brand mark (`assets/antigravity-icon.png`), and automatic corner badges for **Gemini**, **Claude**, and **ChatGPT/OpenAI** models (`assets/models/`).
 - **Privacy First:** Never forwards or stores user prompts (`lastUserInput`) or tool/command arguments (`toolCall.args`). Includes `hideWorkspace`, `privateWorkspaces`, and `customWorkspaceLabel` options.
 - **Persistent Multi-Window Coordinator:** A singleton background daemon keeps your Discord IPC connection alive across idle turns and multi-window sessions, clearing Discord Rich Presence automatically when Antigravity exits.
 - **MCP Controls & Skill (`mcp_config.json`, `skills/discord-rpc/`):** Inspect status, configure privacy, override text, or pause/resume right from chat.
@@ -52,7 +52,8 @@ Settings can be updated in chat via the `discord_rpc_configure` MCP tool (or by 
 | `hideWorkspace` | `false` | Mask all workspace names as `"Coding in Antigravity"` |
 | `privateWorkspaces` | `[]` | Specific folder names or paths to mask |
 | `customWorkspaceLabel` | `""` | Custom first-line details label |
-| `showModel` | `true` | Show model name in icon tooltip when non-`auto` |
+| `showModel` | `true` | Display the active AI model name directly on the card and tooltip when non-`auto` |
+| `showModelBadge` | `true` | Automatically display a corner badge for Gemini, Claude, or ChatGPT/OpenAI models |
 | `idleText` | `"Idle"` | Status shown after a turn finishes (`Stop` hook) |
 | `animationStyle` | `"spinner"` | Active phase ASCII animation preset (`"spinner"`, `"kaomoji"`, `"ascii-bar"`, `"none"`) |
 | `largeImage` | Official `antigravity.google` PNG URL | HTTPS image URL or Discord Developer Portal asset key |

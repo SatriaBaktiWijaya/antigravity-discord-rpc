@@ -21,6 +21,15 @@ export const DEFAULT_CLIENT_ID = "1579529336346771537";
 export const DEFAULT_LARGE_IMAGE =
   "https://antigravity.google/assets/image/brand/antigravity-icon__full-color.png";
 
+export const DEFAULT_MODEL_BADGES = {
+  gemini:
+    "https://raw.githubusercontent.com/SatriaBaktiWijaya/antigravity-discord-rpc/main/assets/models/gemini.png",
+  claude:
+    "https://raw.githubusercontent.com/SatriaBaktiWijaya/antigravity-discord-rpc/main/assets/models/claude.png",
+  openai:
+    "https://raw.githubusercontent.com/SatriaBaktiWijaya/antigravity-discord-rpc/main/assets/models/openai.png",
+} as const;
+
 export function resolveDataDir(explicitDir?: string): string {
   const candidates = [
     explicitDir,
@@ -46,12 +55,16 @@ export function getDefaultConfig(): PluginConfig {
     hideWorkspace: false,
     customWorkspaceLabel: "",
     showModel: true,
+    showModelBadge: true,
     privateWorkspaces: [],
     idleText: "Idle",
     animationStyle: "spinner",
     largeImage: DEFAULT_LARGE_IMAGE,
     smallImageActive: "",
     smallImageIdle: "",
+    smallImageGemini: DEFAULT_MODEL_BADGES.gemini,
+    smallImageClaude: DEFAULT_MODEL_BADGES.claude,
+    smallImageOpenai: DEFAULT_MODEL_BADGES.openai,
   };
 }
 
@@ -98,6 +111,10 @@ function normalizeConfig(
         : defaults.customWorkspaceLabel,
     showModel:
       typeof stored.showModel === "boolean" ? stored.showModel : defaults.showModel,
+    showModelBadge:
+      typeof stored.showModelBadge === "boolean"
+        ? stored.showModelBadge
+        : defaults.showModelBadge,
     privateWorkspaces: Array.isArray(stored.privateWorkspaces)
       ? stored.privateWorkspaces
           .filter((item): item is string => typeof item === "string")
@@ -125,6 +142,18 @@ function normalizeConfig(
       typeof stored.smallImageIdle === "string"
         ? stored.smallImageIdle.trim()
         : defaults.smallImageIdle,
+    smallImageGemini:
+      typeof stored.smallImageGemini === "string"
+        ? stored.smallImageGemini.trim()
+        : defaults.smallImageGemini,
+    smallImageClaude:
+      typeof stored.smallImageClaude === "string"
+        ? stored.smallImageClaude.trim()
+        : defaults.smallImageClaude,
+    smallImageOpenai:
+      typeof stored.smallImageOpenai === "string"
+        ? stored.smallImageOpenai.trim()
+        : defaults.smallImageOpenai,
   };
 }
 

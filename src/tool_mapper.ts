@@ -4,6 +4,7 @@ import type {
   DiscordActivity,
   HookEventName,
   ManualOverride,
+  ModelProvider,
   PhaseKey,
   PluginConfig,
   RawHookInput,
@@ -263,6 +264,102 @@ export function formatAnimatedPhase(
   return frames[safeIdx] ?? session.phase;
 }
 
+const EFFORT_SUFFIXES = new Set(["xhigh", "high", "medium", "low"]);
+
+/**
+ * Identifies the model provider family for selecting an appropriate badge icon.
+ */
+export function detectModelProvider(modelName?: string): ModelProvider | null {
+  if (!modelName) {
+    return null;
+  }
+  const lower = modelName.trim().toLowerCase();
+  if (!lower || lower === "auto") {
+    return null;
+  }
+  if (lower.includes("gemini")) {
+    return "gemini";
+  }
+  if (lower.includes("claude")) {
+    return "claude";
+  }
+  if (
+    lower.includes("gpt") ||
+    lower.includes("chatgpt") ||
+    lower.includes("openai") ||
+    /^o[134]([-_\s]|$)/.test(lower)
+  ) {
+    return "openai";
+  }
+  return null;
+}
+
+/**
+ * Formats an internal model slug (e.g. `gemini-4-hydrogen-xhigh`) into a clean display name.
+ */
+export function formatModelDisplayName(modelName?: string): string {
+  if (!modelName) {
+    return "";
+  }
+  const trimmed = modelName.trim();
+  if (!trimmed || trimmed.toLowerCase() === "auto") {
+    return "";
+  }
+  if (trimmed.includes(" ")) {
+    return trimmed.replace(/\s+/g, " ");
+  }
+
+  const lower = trimmed.toLowerCase();
+  if (lower.startsWith("gpt-")) {
+    return `GPT-${trimmed.slice(4)}`;
+  }
+  if (/^o[134](-|$)/i.test(lower)) {
+    return lower;
+  }
+
+  const parts = trimmed.split("-").filter(Boolean);
+  if (
+    parts.length > 2 &&
+    EFFORT_SUFFIXES.has(parts[parts.length - 1]!.toLowerCase())
+  ) {
+    parts.pop();
+  }
+
+  const formatted: string[] = [];
+  for (let i = 0; i < parts.length; i++) {
+    const token = parts[i]!;
+    const next = parts[i + 1];
+    if (/^\d+$/.test(token) && next && /^\d+$/.test(next) && i > 0) {
+      formatted.push(`${token}.${next}`);
+      i += 1;
+      continue;
+    }
+    if (/^\d+(\.\d+)?$/.test(token)) {
+      formatted.push(token);
+      continue;
+    }
+    formatted.push(token.charAt(0).toUpperCase() + token.slice(1).toLowerCase());
+  }
+
+  return formatted.join(" ");
+}
+
+function resolveModelBadgeImage(
+  provider: ModelProvider | null,
+  config: PluginConfig,
+): string {
+  switch (provider) {
+    case "gemini":
+      return config.smallImageGemini;
+    case "claude":
+      return config.smallImageClaude;
+    case "openai":
+      return config.smallImageOpenai;
+    case null:
+      return "";
+  }
+}
+
 function isPrivateWorkspace(
   session: SessionState | null,
   privateWorkspaces: string[],
@@ -296,13 +393,21 @@ export function formatActivity(
   const hidden =
     config.hideWorkspace || isPrivateWorkspace(session, config.privateWorkspaces);
 
+  const modelDisplay = config.showModel
+    ? formatModelDisplayName(session?.modelName)
+    : "";
+  const modelProvider = detectModelProvider(session?.modelName);
+
   let detailsText = "Coding in Antigravity";
   if (override?.details && override.details.trim().length > 0) {
     detailsText = override.details;
-  } else if (config.customWorkspaceLabel) {
-    detailsText = config.customWorkspaceLabel;
-  } else if (session && session.workspaceName && !hidden) {
-    detailsText = `Working on ${session.workspaceName}`;
+  } else {
+    const baseDetails = config.customWorkspaceLabel
+      ? config.customWorkspaceLabel
+      : session && session.workspaceName && !hidden
+        ? `Working on ${session.workspaceName}`
+        : "Coding in Antigravity";
+    detailsText = modelDisplay ? `${baseDetails} • ${modelDisplay}` : baseDetails;
   }
 
   let stateText = config.idleText || "Idle";
@@ -313,14 +418,8 @@ export function formatActivity(
   }
 
   const isActive = Boolean(session?.active);
-  const showModelTooltip =
-    config.showModel &&
-    session?.modelName &&
-    session.modelName.length > 0 &&
-    session.modelName.toLowerCase() !== "auto";
-
-  const largeText = showModelTooltip
-    ? `Google Antigravity • ${session.modelName}`
+  const largeText = modelDisplay
+    ? `Google Antigravity • ${modelDisplay}`
     : "Google Antigravity";
 
   const assets: DiscordActivity["assets"] = {};
@@ -328,10 +427,17 @@ export function formatActivity(
     assets.large_image = config.largeImage;
     assets.large_text = clampDiscordText(largeText, "Google Antigravity");
   }
-  const smallImage = isActive ? config.smallImageActive : config.smallImageIdle;
+
+  const explicitSmallImage = isActive ? config.smallImageActive : config.smallImageIdle;
+  const modelBadgeImage = config.showModelBadge
+    ? resolveModelBadgeImage(modelProvider, config)
+    : "";
+  const smallImage = explicitSmallImage || modelBadgeImage;
+
   if (smallImage) {
     assets.small_image = smallImage;
-    assets.small_text = clampDiscordText(isActive ? "Active" : config.idleText || "Idle");
+    const smallLabel = modelDisplay || (isActive ? "Active" : config.idleText || "Idle");
+    assets.small_text = clampDiscordText(smallLabel, "Antigravity");
   }
 
   const activity: DiscordActivity = {

@@ -38,6 +38,11 @@ var VALID_ANIMATION_STYLES = /* @__PURE__ */ new Set([
 ]);
 var DEFAULT_CLIENT_ID = "1579529336346771537";
 var DEFAULT_LARGE_IMAGE = "https://antigravity.google/assets/image/brand/antigravity-icon__full-color.png";
+var DEFAULT_MODEL_BADGES = {
+  gemini: "https://raw.githubusercontent.com/SatriaBaktiWijaya/antigravity-discord-rpc/main/assets/models/gemini.png",
+  claude: "https://raw.githubusercontent.com/SatriaBaktiWijaya/antigravity-discord-rpc/main/assets/models/claude.png",
+  openai: "https://raw.githubusercontent.com/SatriaBaktiWijaya/antigravity-discord-rpc/main/assets/models/openai.png"
+};
 function resolveDataDir(explicitDir) {
   const candidates = [
     explicitDir,
@@ -61,12 +66,16 @@ function getDefaultConfig() {
     hideWorkspace: false,
     customWorkspaceLabel: "",
     showModel: true,
+    showModelBadge: true,
     privateWorkspaces: [],
     idleText: "Idle",
     animationStyle: "spinner",
     largeImage: DEFAULT_LARGE_IMAGE,
     smallImageActive: "",
-    smallImageIdle: ""
+    smallImageIdle: "",
+    smallImageGemini: DEFAULT_MODEL_BADGES.gemini,
+    smallImageClaude: DEFAULT_MODEL_BADGES.claude,
+    smallImageOpenai: DEFAULT_MODEL_BADGES.openai
   };
 }
 function readStoredConfig(configPath) {
@@ -94,12 +103,16 @@ function normalizeConfig(stored, envClientId) {
     hideWorkspace: typeof stored.hideWorkspace === "boolean" ? stored.hideWorkspace : defaults.hideWorkspace,
     customWorkspaceLabel: typeof stored.customWorkspaceLabel === "string" ? stored.customWorkspaceLabel.trim() : defaults.customWorkspaceLabel,
     showModel: typeof stored.showModel === "boolean" ? stored.showModel : defaults.showModel,
+    showModelBadge: typeof stored.showModelBadge === "boolean" ? stored.showModelBadge : defaults.showModelBadge,
     privateWorkspaces: Array.isArray(stored.privateWorkspaces) ? stored.privateWorkspaces.filter((item) => typeof item === "string").map((item) => item.trim()).filter((item) => item.length > 0) : defaults.privateWorkspaces,
     idleText: typeof stored.idleText === "string" && stored.idleText.trim().length > 0 ? stored.idleText.trim() : defaults.idleText,
     animationStyle: typeof stored.animationStyle === "string" && VALID_ANIMATION_STYLES.has(stored.animationStyle) ? stored.animationStyle : defaults.animationStyle,
     largeImage: typeof stored.largeImage === "string" ? stored.largeImage.trim() : defaults.largeImage,
     smallImageActive: typeof stored.smallImageActive === "string" ? stored.smallImageActive.trim() : defaults.smallImageActive,
-    smallImageIdle: typeof stored.smallImageIdle === "string" ? stored.smallImageIdle.trim() : defaults.smallImageIdle
+    smallImageIdle: typeof stored.smallImageIdle === "string" ? stored.smallImageIdle.trim() : defaults.smallImageIdle,
+    smallImageGemini: typeof stored.smallImageGemini === "string" ? stored.smallImageGemini.trim() : defaults.smallImageGemini,
+    smallImageClaude: typeof stored.smallImageClaude === "string" ? stored.smallImageClaude.trim() : defaults.smallImageClaude,
+    smallImageOpenai: typeof stored.smallImageOpenai === "string" ? stored.smallImageOpenai.trim() : defaults.smallImageOpenai
   };
 }
 function loadConfig(dataDir) {
@@ -610,6 +623,77 @@ function formatAnimatedPhase(session, style, frameIndex) {
   const safeIdx = Math.abs(frameIndex) % frames.length;
   return frames[safeIdx] ?? session.phase;
 }
+var EFFORT_SUFFIXES = /* @__PURE__ */ new Set(["xhigh", "high", "medium", "low"]);
+function detectModelProvider(modelName) {
+  if (!modelName) {
+    return null;
+  }
+  const lower = modelName.trim().toLowerCase();
+  if (!lower || lower === "auto") {
+    return null;
+  }
+  if (lower.includes("gemini")) {
+    return "gemini";
+  }
+  if (lower.includes("claude")) {
+    return "claude";
+  }
+  if (lower.includes("gpt") || lower.includes("chatgpt") || lower.includes("openai") || /^o[134]([-_\s]|$)/.test(lower)) {
+    return "openai";
+  }
+  return null;
+}
+function formatModelDisplayName(modelName) {
+  if (!modelName) {
+    return "";
+  }
+  const trimmed = modelName.trim();
+  if (!trimmed || trimmed.toLowerCase() === "auto") {
+    return "";
+  }
+  if (trimmed.includes(" ")) {
+    return trimmed.replace(/\s+/g, " ");
+  }
+  const lower = trimmed.toLowerCase();
+  if (lower.startsWith("gpt-")) {
+    return `GPT-${trimmed.slice(4)}`;
+  }
+  if (/^o[134](-|$)/i.test(lower)) {
+    return lower;
+  }
+  const parts = trimmed.split("-").filter(Boolean);
+  if (parts.length > 2 && EFFORT_SUFFIXES.has(parts[parts.length - 1].toLowerCase())) {
+    parts.pop();
+  }
+  const formatted = [];
+  for (let i = 0; i < parts.length; i++) {
+    const token = parts[i];
+    const next = parts[i + 1];
+    if (/^\d+$/.test(token) && next && /^\d+$/.test(next) && i > 0) {
+      formatted.push(`${token}.${next}`);
+      i += 1;
+      continue;
+    }
+    if (/^\d+(\.\d+)?$/.test(token)) {
+      formatted.push(token);
+      continue;
+    }
+    formatted.push(token.charAt(0).toUpperCase() + token.slice(1).toLowerCase());
+  }
+  return formatted.join(" ");
+}
+function resolveModelBadgeImage(provider, config) {
+  switch (provider) {
+    case "gemini":
+      return config.smallImageGemini;
+    case "claude":
+      return config.smallImageClaude;
+    case "openai":
+      return config.smallImageOpenai;
+    case null:
+      return "";
+  }
+}
 function isPrivateWorkspace(session, privateWorkspaces) {
   if (!session || privateWorkspaces.length === 0) {
     return false;
@@ -623,13 +707,14 @@ function isPrivateWorkspace(session, privateWorkspaces) {
 }
 function formatActivity(session, config, startTimestampSec, override, frameIndex = 0) {
   const hidden = config.hideWorkspace || isPrivateWorkspace(session, config.privateWorkspaces);
+  const modelDisplay = config.showModel ? formatModelDisplayName(session?.modelName) : "";
+  const modelProvider = detectModelProvider(session?.modelName);
   let detailsText = "Coding in Antigravity";
   if (override?.details && override.details.trim().length > 0) {
     detailsText = override.details;
-  } else if (config.customWorkspaceLabel) {
-    detailsText = config.customWorkspaceLabel;
-  } else if (session && session.workspaceName && !hidden) {
-    detailsText = `Working on ${session.workspaceName}`;
+  } else {
+    const baseDetails = config.customWorkspaceLabel ? config.customWorkspaceLabel : session && session.workspaceName && !hidden ? `Working on ${session.workspaceName}` : "Coding in Antigravity";
+    detailsText = modelDisplay ? `${baseDetails} \u2022 ${modelDisplay}` : baseDetails;
   }
   let stateText = config.idleText || "Idle";
   if (override?.state && override.state.trim().length > 0) {
@@ -638,17 +723,19 @@ function formatActivity(session, config, startTimestampSec, override, frameIndex
     stateText = formatAnimatedPhase(session, config.animationStyle, frameIndex);
   }
   const isActive = Boolean(session?.active);
-  const showModelTooltip = config.showModel && session?.modelName && session.modelName.length > 0 && session.modelName.toLowerCase() !== "auto";
-  const largeText = showModelTooltip ? `Google Antigravity \u2022 ${session.modelName}` : "Google Antigravity";
+  const largeText = modelDisplay ? `Google Antigravity \u2022 ${modelDisplay}` : "Google Antigravity";
   const assets = {};
   if (config.largeImage) {
     assets.large_image = config.largeImage;
     assets.large_text = clampDiscordText(largeText, "Google Antigravity");
   }
-  const smallImage = isActive ? config.smallImageActive : config.smallImageIdle;
+  const explicitSmallImage = isActive ? config.smallImageActive : config.smallImageIdle;
+  const modelBadgeImage = config.showModelBadge ? resolveModelBadgeImage(modelProvider, config) : "";
+  const smallImage = explicitSmallImage || modelBadgeImage;
   if (smallImage) {
     assets.small_image = smallImage;
-    assets.small_text = clampDiscordText(isActive ? "Active" : config.idleText || "Idle");
+    const smallLabel = modelDisplay || (isActive ? "Active" : config.idleText || "Idle");
+    assets.small_text = clampDiscordText(smallLabel, "Antigravity");
   }
   const activity = {
     details: clampDiscordText(detailsText, "Coding in Antigravity"),

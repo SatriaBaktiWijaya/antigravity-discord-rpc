@@ -77,7 +77,7 @@ test("PresenceDaemon handles hook events, pause/resume, and lease shutdown", asy
     assert.ok(mockClient);
     assert.equal(mockClient.connected, true);
     const latest = mockClient.activities.at(-1);
-    assert.equal(latest?.details, "Working on Discord Plugin");
+    assert.equal(latest?.details, "Working on Discord Plugin • Gemini Pro");
     assert.equal(latest?.state, "✎ Editing code.");
 
     await sendControlRequest({ type: "pause" }, tempDir);

@@ -28625,6 +28625,11 @@ var VALID_ANIMATION_STYLES = /* @__PURE__ */ new Set([
 ]);
 var DEFAULT_CLIENT_ID = "1579529336346771537";
 var DEFAULT_LARGE_IMAGE = "https://antigravity.google/assets/image/brand/antigravity-icon__full-color.png";
+var DEFAULT_MODEL_BADGES = {
+  gemini: "https://raw.githubusercontent.com/SatriaBaktiWijaya/antigravity-discord-rpc/main/assets/models/gemini.png",
+  claude: "https://raw.githubusercontent.com/SatriaBaktiWijaya/antigravity-discord-rpc/main/assets/models/claude.png",
+  openai: "https://raw.githubusercontent.com/SatriaBaktiWijaya/antigravity-discord-rpc/main/assets/models/openai.png"
+};
 function resolveDataDir(explicitDir) {
   const candidates = [
     explicitDir,
@@ -28648,12 +28653,16 @@ function getDefaultConfig() {
     hideWorkspace: false,
     customWorkspaceLabel: "",
     showModel: true,
+    showModelBadge: true,
     privateWorkspaces: [],
     idleText: "Idle",
     animationStyle: "spinner",
     largeImage: DEFAULT_LARGE_IMAGE,
     smallImageActive: "",
-    smallImageIdle: ""
+    smallImageIdle: "",
+    smallImageGemini: DEFAULT_MODEL_BADGES.gemini,
+    smallImageClaude: DEFAULT_MODEL_BADGES.claude,
+    smallImageOpenai: DEFAULT_MODEL_BADGES.openai
   };
 }
 function readStoredConfig(configPath) {
@@ -28681,12 +28690,16 @@ function normalizeConfig(stored, envClientId) {
     hideWorkspace: typeof stored.hideWorkspace === "boolean" ? stored.hideWorkspace : defaults.hideWorkspace,
     customWorkspaceLabel: typeof stored.customWorkspaceLabel === "string" ? stored.customWorkspaceLabel.trim() : defaults.customWorkspaceLabel,
     showModel: typeof stored.showModel === "boolean" ? stored.showModel : defaults.showModel,
+    showModelBadge: typeof stored.showModelBadge === "boolean" ? stored.showModelBadge : defaults.showModelBadge,
     privateWorkspaces: Array.isArray(stored.privateWorkspaces) ? stored.privateWorkspaces.filter((item) => typeof item === "string").map((item) => item.trim()).filter((item) => item.length > 0) : defaults.privateWorkspaces,
     idleText: typeof stored.idleText === "string" && stored.idleText.trim().length > 0 ? stored.idleText.trim() : defaults.idleText,
     animationStyle: typeof stored.animationStyle === "string" && VALID_ANIMATION_STYLES.has(stored.animationStyle) ? stored.animationStyle : defaults.animationStyle,
     largeImage: typeof stored.largeImage === "string" ? stored.largeImage.trim() : defaults.largeImage,
     smallImageActive: typeof stored.smallImageActive === "string" ? stored.smallImageActive.trim() : defaults.smallImageActive,
-    smallImageIdle: typeof stored.smallImageIdle === "string" ? stored.smallImageIdle.trim() : defaults.smallImageIdle
+    smallImageIdle: typeof stored.smallImageIdle === "string" ? stored.smallImageIdle.trim() : defaults.smallImageIdle,
+    smallImageGemini: typeof stored.smallImageGemini === "string" ? stored.smallImageGemini.trim() : defaults.smallImageGemini,
+    smallImageClaude: typeof stored.smallImageClaude === "string" ? stored.smallImageClaude.trim() : defaults.smallImageClaude,
+    smallImageOpenai: typeof stored.smallImageOpenai === "string" ? stored.smallImageOpenai.trim() : defaults.smallImageOpenai
   };
 }
 function loadConfig(dataDir) {
@@ -36903,7 +36916,8 @@ function createDiscordRpcMcpServer(deps) {
         enabled: external_exports.boolean().optional().describe("Enable or disable Discord Rich Presence globally"),
         hideWorkspace: external_exports.boolean().optional().describe("Hide all workspace folder names on Discord"),
         customWorkspaceLabel: external_exports.string().optional().describe("Custom details label replacing the workspace name"),
-        showModel: external_exports.boolean().optional().describe("Show active AI model name in the large icon tooltip"),
+        showModel: external_exports.boolean().optional().describe("Show active AI model name on the Rich Presence card and tooltip"),
+        showModelBadge: external_exports.boolean().optional().describe("Show model family corner badge (Gemini, Claude, ChatGPT/OpenAI)"),
         privateWorkspaces: external_exports.array(external_exports.string()).optional().describe("Workspace folder names or paths to mask as private"),
         idleText: external_exports.string().optional().describe("Status text shown when the agent is idle"),
         animationStyle: external_exports.enum(["spinner", "kaomoji", "ascii-bar", "none"]).optional().describe("ASCII animation style for active Thinking/Planning/Tool phases"),
@@ -36922,6 +36936,7 @@ function createDiscordRpcMcpServer(deps) {
       if (args.customWorkspaceLabel !== void 0)
         patch.customWorkspaceLabel = args.customWorkspaceLabel;
       if (args.showModel !== void 0) patch.showModel = args.showModel;
+      if (args.showModelBadge !== void 0) patch.showModelBadge = args.showModelBadge;
       if (args.privateWorkspaces !== void 0)
         patch.privateWorkspaces = args.privateWorkspaces;
       if (args.idleText !== void 0) patch.idleText = args.idleText;
