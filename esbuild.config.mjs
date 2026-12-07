@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { build } from "esbuild";
+import { buildIdeVsix } from "./scripts/build_vsix.mjs";
 
 const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
 const hash = crypto.createHash("sha256");
@@ -50,3 +51,4 @@ await build({
 
 fs.mkdirSync("ide-extension/dist", { recursive: true });
 fs.copyFileSync("dist/daemon.cjs", "ide-extension/dist/daemon.cjs");
+buildIdeVsix();

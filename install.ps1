@@ -26,12 +26,16 @@ if (Test-Path (Join-Path $TargetDir ".git")) {
   git clone --depth 1 $RepoUrl $TargetDir
 }
 
-$IdeExtRoot = Join-Path $env:USERPROFILE ".antigravity-ide\extensions"
-if (Test-Path $IdeExtRoot) {
-  $IdeExtDest = Join-Path $IdeExtRoot "satriabaktiwijaya.antigravity-discord-rpc-ide-0.1.0"
-  Write-Host "Installing companion Antigravity IDE extension to $IdeExtDest ..."
-  New-Item -ItemType Directory -Force -Path $IdeExtDest | Out-Null
-  Copy-Item -Path (Join-Path $TargetDir "ide-extension\*") -Destination $IdeExtDest -Recurse -Force
+$VsixPath = Join-Path $TargetDir "ide-extension\antigravity-discord-rpc-ide-0.1.0.vsix"
+$IdeCliCandidates = @(
+  (Join-Path $env:LOCALAPPDATA "Programs\Antigravity IDE\bin\antigravity-ide.cmd"),
+  "antigravity-ide"
+)
+$IdeCli = $IdeCliCandidates | Where-Object { Get-Command $_ -ErrorAction SilentlyContinue } | Select-Object -First 1
+
+if ($IdeCli -and (Test-Path $VsixPath)) {
+  Write-Host "Installing companion Antigravity IDE extension via $IdeCli ..."
+  & $IdeCli --install-extension $VsixPath --force
 }
 
 Write-Host ""

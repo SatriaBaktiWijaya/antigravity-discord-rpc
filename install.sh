@@ -28,12 +28,10 @@ else
   git clone --depth 1 "${REPO_URL}" "${TARGET_DIR}"
 fi
 
-IDE_EXT_ROOT="${HOME}/.antigravity-ide/extensions"
-if [ -d "${IDE_EXT_ROOT}" ]; then
-  IDE_EXT_DEST="${IDE_EXT_ROOT}/satriabaktiwijaya.antigravity-discord-rpc-ide-0.1.0"
-  echo "Installing companion Antigravity IDE extension to ${IDE_EXT_DEST} ..."
-  mkdir -p "${IDE_EXT_DEST}"
-  cp -R "${TARGET_DIR}/ide-extension/." "${IDE_EXT_DEST}/"
+VSIX_PATH="${TARGET_DIR}/ide-extension/antigravity-discord-rpc-ide-0.1.0.vsix"
+if command -v antigravity-ide >/dev/null 2>&1 && [ -f "${VSIX_PATH}" ]; then
+  echo "Installing companion Antigravity IDE extension..."
+  antigravity-ide --install-extension "${VSIX_PATH}" --force || true
 fi
 
 echo ""
