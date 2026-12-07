@@ -34,6 +34,8 @@ const LANGUAGE_LABELS: Record<string, string> = {
   plaintext: "Text",
 };
 
+const PLUGIN_DIR_CANDIDATES = ["discord-rpc", "antigravity-discord-rpc"];
+
 /**
  * Resolves the shared daemon data directory, preferring Antigravity's installed PLUGIN_DATA folder
  * so the IDE extension and Antigravity plugin coordinate via the same daemon pipe.
@@ -52,23 +54,12 @@ export function resolveIdeDataDir(
     return path.resolve(explicit.trim());
   }
 
-  const pluginDataDir = path.join(
-    homeDir,
-    ".gemini",
-    "antigravity",
-    "plugin_data",
-    "antigravity-discord-rpc",
-  );
-  const installedPluginDir = path.join(
-    homeDir,
-    ".gemini",
-    "config",
-    "plugins",
-    "antigravity-discord-rpc",
-  );
-
-  if (existsSync(pluginDataDir) || existsSync(installedPluginDir)) {
-    return pluginDataDir;
+  for (const name of PLUGIN_DIR_CANDIDATES) {
+    const pluginDataDir = path.join(homeDir, ".gemini", "antigravity", "plugin_data", name);
+    const installedPluginDir = path.join(homeDir, ".gemini", "config", "plugins", name);
+    if (existsSync(pluginDataDir) || existsSync(installedPluginDir)) {
+      return pluginDataDir;
+    }
   }
 
   return path.join(homeDir, ".gemini", "antigravity-discord-rpc");
@@ -82,17 +73,19 @@ export function resolveDaemonPath(
   homeDir = os.homedir(),
   existsSync: (p: string) => boolean = fs.existsSync,
 ): string {
-  const pluginDaemon = path.join(
-    homeDir,
-    ".gemini",
-    "config",
-    "plugins",
-    "antigravity-discord-rpc",
-    "dist",
-    "daemon.cjs",
-  );
-  if (existsSync(pluginDaemon)) {
-    return pluginDaemon;
+  for (const name of PLUGIN_DIR_CANDIDATES) {
+    const pluginDaemon = path.join(
+      homeDir,
+      ".gemini",
+      "config",
+      "plugins",
+      name,
+      "dist",
+      "daemon.cjs",
+    );
+    if (existsSync(pluginDaemon)) {
+      return pluginDaemon;
+    }
   }
   return path.join(extensionRoot, "dist", "daemon.cjs");
 }

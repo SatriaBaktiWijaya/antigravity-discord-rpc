@@ -177,6 +177,17 @@ test("ide_mapper resolves shared PLUGIN_DATA dir and builds clean IDE events", (
     resolveDaemonPath("/ext", fakeHome, (p) => p === pluginDaemon),
     pluginDaemon,
   );
+  const marketplaceData = path.join(
+    fakeHome,
+    ".gemini",
+    "antigravity",
+    "plugin_data",
+    "discord-rpc",
+  );
+  assert.equal(
+    resolveIdeDataDir("", fakeHome, (p) => p === marketplaceData),
+    marketplaceData,
+  );
   assert.equal(formatLanguageLabel("typescriptreact"), "TypeScript React");
 
   const ev = buildIdeEvent({
@@ -189,6 +200,35 @@ test("ide_mapper resolves shared PLUGIN_DATA dir and builds clean IDE events", (
   assert.equal(ev.workspaceName, "Discord Plugin");
   assert.equal(ev.fileName, "daemon_core.ts");
   assert.equal(ev.languageId, "TypeScript");
+});
+
+test("plugin.json, hooks.json, mcp_config.json, and skills satisfy Antigravity Marketplace rules", () => {
+  const manifest = JSON.parse(fs.readFileSync("plugin.json", "utf8")) as Record<string, unknown>;
+  assert.equal(typeof manifest.name, "string");
+  assert.match(String(manifest.name), /^[a-z0-9]+(-[a-z0-9]+)*$/);
+  assert.equal(/^(antigravity|gemini|claude|cursor)/i.test(String(manifest.name)), false);
+  assert.equal(
+    /^(antigravity|gemini|claude|cursor)/i.test(String(manifest.displayName)),
+    false,
+  );
+  assert.equal(typeof manifest.repository, "string");
+  assert.equal(typeof manifest.logo, "string");
+  assert.equal(fs.existsSync(String(manifest.logo)), true);
+  assert.ok(Array.isArray(manifest.suggestedPrompts) && manifest.suggestedPrompts.length <= 3);
+
+  const hooks = JSON.parse(fs.readFileSync("hooks.json", "utf8")) as Record<
+    string,
+    Record<string, unknown>
+  >;
+  assert.ok(hooks["discord-rpc"]);
+  assert.equal("PreToolUse" in hooks["discord-rpc"]!, false);
+  assert.ok(Array.isArray(hooks["discord-rpc"]!["Stop"]));
+
+  const mcp = JSON.parse(fs.readFileSync("mcp_config.json", "utf8")) as {
+    mcpServers: Record<string, { command: string; args: string[] }>;
+  };
+  assert.ok(mcp.mcpServers["antigravity_discord_rpc"]);
+  assert.equal(fs.existsSync("skills/discord-rpc/SKILL.md"), true);
 });
 
 test("PresenceDaemon blends active Agent phases with manual IDE file editing when Idle", async () => {

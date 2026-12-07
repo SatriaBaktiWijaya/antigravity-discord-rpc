@@ -38,8 +38,8 @@ var vscode = __toESM(require("vscode"));
 
 // src/config.ts
 function getBuildInfo() {
-  const buildId = true ? "0.1.0-83be2b31" : "dev";
-  const buildTs = true ? 1796664185376 : 0;
+  const buildId = true ? "0.1.0-33aec06c" : "dev";
+  const buildTs = true ? 1796664376814 : 0;
   return { buildId, buildTs };
 }
 var MODEL_BADGE_BASE = "https://raw.githubusercontent.com/SatriaBaktiWijaya/antigravity-discord-rpc/main/assets/models";
@@ -214,6 +214,7 @@ var LANGUAGE_LABELS = {
   ruby: "Ruby",
   plaintext: "Text"
 };
+var PLUGIN_DIR_CANDIDATES = ["discord-rpc", "antigravity-discord-rpc"];
 function resolveIdeDataDir(explicitDir, homeDir = import_node_os.default.homedir(), existsSync = import_node_fs2.default.existsSync) {
   const explicit = [
     explicitDir,
@@ -223,37 +224,29 @@ function resolveIdeDataDir(explicitDir, homeDir = import_node_os.default.homedir
   if (explicit) {
     return import_node_path2.default.resolve(explicit.trim());
   }
-  const pluginDataDir = import_node_path2.default.join(
-    homeDir,
-    ".gemini",
-    "antigravity",
-    "plugin_data",
-    "antigravity-discord-rpc"
-  );
-  const installedPluginDir = import_node_path2.default.join(
-    homeDir,
-    ".gemini",
-    "config",
-    "plugins",
-    "antigravity-discord-rpc"
-  );
-  if (existsSync(pluginDataDir) || existsSync(installedPluginDir)) {
-    return pluginDataDir;
+  for (const name of PLUGIN_DIR_CANDIDATES) {
+    const pluginDataDir = import_node_path2.default.join(homeDir, ".gemini", "antigravity", "plugin_data", name);
+    const installedPluginDir = import_node_path2.default.join(homeDir, ".gemini", "config", "plugins", name);
+    if (existsSync(pluginDataDir) || existsSync(installedPluginDir)) {
+      return pluginDataDir;
+    }
   }
   return import_node_path2.default.join(homeDir, ".gemini", "antigravity-discord-rpc");
 }
 function resolveDaemonPath(extensionRoot, homeDir = import_node_os.default.homedir(), existsSync = import_node_fs2.default.existsSync) {
-  const pluginDaemon = import_node_path2.default.join(
-    homeDir,
-    ".gemini",
-    "config",
-    "plugins",
-    "antigravity-discord-rpc",
-    "dist",
-    "daemon.cjs"
-  );
-  if (existsSync(pluginDaemon)) {
-    return pluginDaemon;
+  for (const name of PLUGIN_DIR_CANDIDATES) {
+    const pluginDaemon = import_node_path2.default.join(
+      homeDir,
+      ".gemini",
+      "config",
+      "plugins",
+      name,
+      "dist",
+      "daemon.cjs"
+    );
+    if (existsSync(pluginDaemon)) {
+      return pluginDaemon;
+    }
   }
   return import_node_path2.default.join(extensionRoot, "dist", "daemon.cjs");
 }

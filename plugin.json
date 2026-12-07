@@ -1,21 +1,27 @@
 {
-  "name": "antigravity-discord-rpc",
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "discord-rpc",
   "displayName": "Discord Rich Presence",
-  "description": "Display your active Antigravity workspace and agent activity as Discord Rich Presence on your profile.",
   "version": "0.1.0",
+  "description": "Display your active workspace, Git branch, AI model badge, and live agent phases as Discord Rich Presence on your profile.",
   "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Set up my Discord Rich Presence application ID and preferences",
+    "Show my current workspace and agent status on Discord",
+    "Pause or clear my Discord Rich Presence activity"
+  ],
   "author": {
     "name": "Satria Bakti Wijaya",
     "url": "https://github.com/SatriaBaktiWijaya"
   },
   "homepage": "https://github.com/SatriaBaktiWijaya/antigravity-discord-rpc",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/SatriaBaktiWijaya/antigravity-discord-rpc"
-  },
-  "suggestedPrompts": [
-    "Set up my Discord Rich Presence application ID and preferences",
-    "Show my current workspace and agent status on Discord",
-    "Pause or clear my Discord Rich Presence activity"
+  "repository": "https://github.com/SatriaBaktiWijaya/antigravity-discord-rpc",
+  "license": "MIT",
+  "keywords": [
+    "discord",
+    "rich-presence",
+    "rpc",
+    "status",
+    "activity"
   ]
 }

@@ -12,6 +12,18 @@ An Antigravity plugin that displays your active Antigravity workspace and agent 
 - **Persistent Multi-Window Coordinator:** A singleton background daemon keeps your Discord IPC connection alive across idle turns and multi-window sessions, clearing Discord Rich Presence automatically when Antigravity exits.
 - **MCP Controls & Skill (`mcp_config.json`, `skills/discord-rpc/`):** Inspect status, configure privacy, override text, or pause/resume right from chat.
 
+## Prerequisites
+
+- **Discord Desktop** running locally (not browser-only Discord) with **Activity Privacy -> Share my activity** enabled.
+- **Node.js 20+** available on `PATH`.
+
+## Included MCP Tools (`antigravity_discord_rpc`)
+
+- `discord_rpc_status` — Inspect live connection state, active payload, and recent hook trace.
+- `discord_rpc_configure` — Update privacy, model display, Git branch, button links, animation style, or custom `clientId`.
+- `discord_rpc_set_presence` — Temporarily override Rich Presence text or clear back to automatic tracking.
+- `discord_rpc_pause` / `discord_rpc_resume` — Clear/pause or resume Rich Presence updates.
+
 ## Installation
 
 ### Option A: One-Line Install / Update (Recommended)

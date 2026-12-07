@@ -31,8 +31,8 @@ var import_node_fs = __toESM(require("node:fs"), 1);
 var import_node_os = __toESM(require("node:os"), 1);
 var import_node_path = __toESM(require("node:path"), 1);
 function getBuildInfo() {
-  const buildId = true ? "0.1.0-83be2b31" : "dev";
-  const buildTs = true ? 1796664185376 : 0;
+  const buildId = true ? "0.1.0-33aec06c" : "dev";
+  const buildTs = true ? 1796664376814 : 0;
   return { buildId, buildTs };
 }
 var VALID_ANIMATION_STYLES = /* @__PURE__ */ new Set([
