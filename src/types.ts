@@ -38,6 +38,20 @@ export interface SanitizedHookEvent {
   timestamp: number;
 }
 
+export interface IdeEventPayload {
+  workspacePath: string;
+  workspaceName: string;
+  fileName?: string;
+  languageId?: string;
+  isEditing: boolean;
+  timestamp: number;
+}
+
+export interface IdeSessionState extends IdeEventPayload {
+  gitBranch?: string;
+  gitRepoUrl?: string;
+}
+
 export type AnimationStyle = "spinner" | "kaomoji" | "ascii-bar" | "none";
 
 export type PhaseKey =
@@ -52,7 +66,15 @@ export type PhaseKey =
   | "tools"
   | "idle";
 
-export type ModelProvider = "gemini" | "claude" | "openai";
+export type ModelProvider =
+  | "gemini"
+  | "claude"
+  | "openai"
+  | "deepseek"
+  | "llama"
+  | "qwen"
+  | "mistral"
+  | "grok";
 
 export interface PluginConfig {
   clientId: string;
@@ -61,6 +83,11 @@ export interface PluginConfig {
   customWorkspaceLabel: string;
   showModel: boolean;
   showModelBadge: boolean;
+  showGitBranch: boolean;
+  showGetPluginButton: boolean;
+  showRepoButton: boolean;
+  customButtonLabel: string;
+  customButtonUrl: string;
   privateWorkspaces: string[];
   idleText: string;
   animationStyle: AnimationStyle;
@@ -70,6 +97,11 @@ export interface PluginConfig {
   smallImageGemini: string;
   smallImageClaude: string;
   smallImageOpenai: string;
+  smallImageDeepseek: string;
+  smallImageLlama: string;
+  smallImageQwen: string;
+  smallImageMistral: string;
+  smallImageGrok: string;
 }
 
 export type PartialPluginConfig = Partial<PluginConfig>;
@@ -78,6 +110,8 @@ export interface SessionState {
   conversationId: string;
   workspacePath: string;
   workspaceName: string;
+  gitBranch?: string;
+  gitRepoUrl?: string;
   phase: string;
   phaseKey: PhaseKey;
   active: boolean;
@@ -97,6 +131,11 @@ export interface DiscordActivityAssets {
   small_text?: string;
 }
 
+export interface DiscordActivityButton {
+  label: string;
+  url: string;
+}
+
 export interface DiscordActivity {
   details?: string;
   state?: string;
@@ -104,6 +143,7 @@ export interface DiscordActivity {
     start?: number;
   };
   assets?: DiscordActivityAssets;
+  buttons?: DiscordActivityButton[];
 }
 
 export type ConnectionState =
@@ -140,6 +180,12 @@ export type ControlRequest =
       type: "hook_event";
       event: SanitizedHookEvent;
       leasePid?: number;
+      buildId?: string;
+      buildTs?: number;
+    }
+  | {
+      type: "ide_event";
+      event: IdeEventPayload;
       buildId?: string;
       buildTs?: number;
     }

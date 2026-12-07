@@ -28618,8 +28618,8 @@ var import_node_fs = __toESM(require("node:fs"), 1);
 var import_node_os = __toESM(require("node:os"), 1);
 var import_node_path = __toESM(require("node:path"), 1);
 function getBuildInfo() {
-  const buildId = true ? "0.1.0-9c2ed455" : "dev";
-  const buildTs = true ? 1796663113269 : 0;
+  const buildId = true ? "0.1.0-83be2b31" : "dev";
+  const buildTs = true ? 1796664080377 : 0;
   return { buildId, buildTs };
 }
 var VALID_ANIMATION_STYLES = /* @__PURE__ */ new Set([
@@ -28630,10 +28630,16 @@ var VALID_ANIMATION_STYLES = /* @__PURE__ */ new Set([
 ]);
 var DEFAULT_CLIENT_ID = "1579529336346771537";
 var DEFAULT_LARGE_IMAGE = "https://antigravity.google/assets/image/brand/antigravity-icon__full-color.png";
+var MODEL_BADGE_BASE = "https://raw.githubusercontent.com/SatriaBaktiWijaya/antigravity-discord-rpc/main/assets/models";
 var DEFAULT_MODEL_BADGES = {
-  gemini: "https://raw.githubusercontent.com/SatriaBaktiWijaya/antigravity-discord-rpc/main/assets/models/gemini.png",
-  claude: "https://raw.githubusercontent.com/SatriaBaktiWijaya/antigravity-discord-rpc/main/assets/models/claude.png",
-  openai: "https://raw.githubusercontent.com/SatriaBaktiWijaya/antigravity-discord-rpc/main/assets/models/openai.png"
+  gemini: `${MODEL_BADGE_BASE}/gemini.png`,
+  claude: `${MODEL_BADGE_BASE}/claude.png`,
+  openai: `${MODEL_BADGE_BASE}/openai.png`,
+  deepseek: `${MODEL_BADGE_BASE}/deepseek.png`,
+  llama: `${MODEL_BADGE_BASE}/llama.png`,
+  qwen: `${MODEL_BADGE_BASE}/qwen.png`,
+  mistral: `${MODEL_BADGE_BASE}/mistral.png`,
+  grok: `${MODEL_BADGE_BASE}/grok.png`
 };
 function resolveDataDir(explicitDir) {
   const candidates = [
@@ -28659,6 +28665,11 @@ function getDefaultConfig() {
     customWorkspaceLabel: "",
     showModel: true,
     showModelBadge: true,
+    showGitBranch: true,
+    showGetPluginButton: false,
+    showRepoButton: false,
+    customButtonLabel: "",
+    customButtonUrl: "",
     privateWorkspaces: [],
     idleText: "Idle",
     animationStyle: "spinner",
@@ -28667,7 +28678,12 @@ function getDefaultConfig() {
     smallImageIdle: "",
     smallImageGemini: DEFAULT_MODEL_BADGES.gemini,
     smallImageClaude: DEFAULT_MODEL_BADGES.claude,
-    smallImageOpenai: DEFAULT_MODEL_BADGES.openai
+    smallImageOpenai: DEFAULT_MODEL_BADGES.openai,
+    smallImageDeepseek: DEFAULT_MODEL_BADGES.deepseek,
+    smallImageLlama: DEFAULT_MODEL_BADGES.llama,
+    smallImageQwen: DEFAULT_MODEL_BADGES.qwen,
+    smallImageMistral: DEFAULT_MODEL_BADGES.mistral,
+    smallImageGrok: DEFAULT_MODEL_BADGES.grok
   };
 }
 function readStoredConfig(configPath) {
@@ -28685,26 +28701,69 @@ function readStoredConfig(configPath) {
     return {};
   }
 }
+function pickBool(val, fallback) {
+  return typeof val === "boolean" ? val : fallback;
+}
+function pickTrimmedString(val, fallback) {
+  return typeof val === "string" ? val.trim() : fallback;
+}
 function normalizeConfig(stored, envClientId) {
   const defaults = getDefaultConfig();
   const storedClientId = typeof stored.clientId === "string" && stored.clientId.trim().length > 0 ? stored.clientId.trim() : defaults.clientId;
   const effectiveClientId = envClientId && envClientId.trim().length > 0 ? envClientId.trim() : storedClientId;
   return {
     clientId: effectiveClientId,
-    enabled: typeof stored.enabled === "boolean" ? stored.enabled : defaults.enabled,
-    hideWorkspace: typeof stored.hideWorkspace === "boolean" ? stored.hideWorkspace : defaults.hideWorkspace,
-    customWorkspaceLabel: typeof stored.customWorkspaceLabel === "string" ? stored.customWorkspaceLabel.trim() : defaults.customWorkspaceLabel,
-    showModel: typeof stored.showModel === "boolean" ? stored.showModel : defaults.showModel,
-    showModelBadge: typeof stored.showModelBadge === "boolean" ? stored.showModelBadge : defaults.showModelBadge,
+    enabled: pickBool(stored.enabled, defaults.enabled),
+    hideWorkspace: pickBool(stored.hideWorkspace, defaults.hideWorkspace),
+    customWorkspaceLabel: pickTrimmedString(
+      stored.customWorkspaceLabel,
+      defaults.customWorkspaceLabel
+    ),
+    showModel: pickBool(stored.showModel, defaults.showModel),
+    showModelBadge: pickBool(stored.showModelBadge, defaults.showModelBadge),
+    showGitBranch: pickBool(stored.showGitBranch, defaults.showGitBranch),
+    showGetPluginButton: pickBool(
+      stored.showGetPluginButton,
+      defaults.showGetPluginButton
+    ),
+    showRepoButton: pickBool(stored.showRepoButton, defaults.showRepoButton),
+    customButtonLabel: pickTrimmedString(
+      stored.customButtonLabel,
+      defaults.customButtonLabel
+    ),
+    customButtonUrl: pickTrimmedString(stored.customButtonUrl, defaults.customButtonUrl),
     privateWorkspaces: Array.isArray(stored.privateWorkspaces) ? stored.privateWorkspaces.filter((item) => typeof item === "string").map((item) => item.trim()).filter((item) => item.length > 0) : defaults.privateWorkspaces,
     idleText: typeof stored.idleText === "string" && stored.idleText.trim().length > 0 ? stored.idleText.trim() : defaults.idleText,
     animationStyle: typeof stored.animationStyle === "string" && VALID_ANIMATION_STYLES.has(stored.animationStyle) ? stored.animationStyle : defaults.animationStyle,
-    largeImage: typeof stored.largeImage === "string" ? stored.largeImage.trim() : defaults.largeImage,
-    smallImageActive: typeof stored.smallImageActive === "string" ? stored.smallImageActive.trim() : defaults.smallImageActive,
-    smallImageIdle: typeof stored.smallImageIdle === "string" ? stored.smallImageIdle.trim() : defaults.smallImageIdle,
-    smallImageGemini: typeof stored.smallImageGemini === "string" ? stored.smallImageGemini.trim() : defaults.smallImageGemini,
-    smallImageClaude: typeof stored.smallImageClaude === "string" ? stored.smallImageClaude.trim() : defaults.smallImageClaude,
-    smallImageOpenai: typeof stored.smallImageOpenai === "string" ? stored.smallImageOpenai.trim() : defaults.smallImageOpenai
+    largeImage: pickTrimmedString(stored.largeImage, defaults.largeImage),
+    smallImageActive: pickTrimmedString(
+      stored.smallImageActive,
+      defaults.smallImageActive
+    ),
+    smallImageIdle: pickTrimmedString(stored.smallImageIdle, defaults.smallImageIdle),
+    smallImageGemini: pickTrimmedString(
+      stored.smallImageGemini,
+      defaults.smallImageGemini
+    ),
+    smallImageClaude: pickTrimmedString(
+      stored.smallImageClaude,
+      defaults.smallImageClaude
+    ),
+    smallImageOpenai: pickTrimmedString(
+      stored.smallImageOpenai,
+      defaults.smallImageOpenai
+    ),
+    smallImageDeepseek: pickTrimmedString(
+      stored.smallImageDeepseek,
+      defaults.smallImageDeepseek
+    ),
+    smallImageLlama: pickTrimmedString(stored.smallImageLlama, defaults.smallImageLlama),
+    smallImageQwen: pickTrimmedString(stored.smallImageQwen, defaults.smallImageQwen),
+    smallImageMistral: pickTrimmedString(
+      stored.smallImageMistral,
+      defaults.smallImageMistral
+    ),
+    smallImageGrok: pickTrimmedString(stored.smallImageGrok, defaults.smallImageGrok)
   };
 }
 function loadConfig(dataDir) {
@@ -36940,7 +36999,14 @@ function createDiscordRpcMcpServer(deps) {
         hideWorkspace: external_exports.boolean().optional().describe("Hide all workspace folder names on Discord"),
         customWorkspaceLabel: external_exports.string().optional().describe("Custom details label replacing the workspace name"),
         showModel: external_exports.boolean().optional().describe("Show active AI model name on the Rich Presence card and tooltip"),
-        showModelBadge: external_exports.boolean().optional().describe("Show model family corner badge (Gemini, Claude, ChatGPT/OpenAI)"),
+        showModelBadge: external_exports.boolean().optional().describe(
+          "Show model family corner badge (Gemini, Claude, ChatGPT, DeepSeek, Llama, Qwen, Mistral, Grok)"
+        ),
+        showGitBranch: external_exports.boolean().optional().describe("Show active Git branch beside workspace name when not private"),
+        showGetPluginButton: external_exports.boolean().optional().describe("Show an optional 'Get Plugin' link button on the Discord card"),
+        showRepoButton: external_exports.boolean().optional().describe("Show an optional 'View Repo' button for public GitHub/GitLab/Bitbucket repos"),
+        customButtonLabel: external_exports.string().optional().describe("Optional custom button label (max 32 chars)"),
+        customButtonUrl: external_exports.string().optional().describe("Optional custom button https:// URL"),
         privateWorkspaces: external_exports.array(external_exports.string()).optional().describe("Workspace folder names or paths to mask as private"),
         idleText: external_exports.string().optional().describe("Status text shown when the agent is idle"),
         animationStyle: external_exports.enum(["spinner", "kaomoji", "ascii-bar", "none"]).optional().describe("ASCII animation style for active Thinking/Planning/Tool phases"),
@@ -36960,6 +37026,14 @@ function createDiscordRpcMcpServer(deps) {
         patch.customWorkspaceLabel = args.customWorkspaceLabel;
       if (args.showModel !== void 0) patch.showModel = args.showModel;
       if (args.showModelBadge !== void 0) patch.showModelBadge = args.showModelBadge;
+      if (args.showGitBranch !== void 0) patch.showGitBranch = args.showGitBranch;
+      if (args.showGetPluginButton !== void 0)
+        patch.showGetPluginButton = args.showGetPluginButton;
+      if (args.showRepoButton !== void 0) patch.showRepoButton = args.showRepoButton;
+      if (args.customButtonLabel !== void 0)
+        patch.customButtonLabel = args.customButtonLabel;
+      if (args.customButtonUrl !== void 0)
+        patch.customButtonUrl = args.customButtonUrl;
       if (args.privateWorkspaces !== void 0)
         patch.privateWorkspaces = args.privateWorkspaces;
       if (args.idleText !== void 0) patch.idleText = args.idleText;

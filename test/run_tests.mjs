@@ -6,13 +6,13 @@ import { build } from "esbuild";
 const outDir = path.resolve("build/test");
 fs.rmSync(outDir, { recursive: true, force: true });
 
+const entryPoints = fs
+  .readdirSync("test")
+  .filter((name) => name.endsWith(".test.ts"))
+  .map((name) => path.join("test", name));
+
 await build({
-  entryPoints: [
-    "test/tool_mapper.test.ts",
-    "test/discord_ipc.test.ts",
-    "test/daemon_hook.test.ts",
-    "test/mcp_server.test.ts",
-  ],
+  entryPoints,
   bundle: true,
   platform: "node",
   format: "cjs",

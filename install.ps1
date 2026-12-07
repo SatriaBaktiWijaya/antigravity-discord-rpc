@@ -26,6 +26,15 @@ if (Test-Path (Join-Path $TargetDir ".git")) {
   git clone --depth 1 $RepoUrl $TargetDir
 }
 
+$IdeExtRoot = Join-Path $env:USERPROFILE ".antigravity-ide\extensions"
+if (Test-Path $IdeExtRoot) {
+  $IdeExtDest = Join-Path $IdeExtRoot "satriabaktiwijaya.antigravity-discord-rpc-ide-0.1.0"
+  Write-Host "Installing companion Antigravity IDE extension to $IdeExtDest ..."
+  New-Item -ItemType Directory -Force -Path $IdeExtDest | Out-Null
+  Copy-Item -Path (Join-Path $TargetDir "ide-extension\*") -Destination $IdeExtDest -Recurse -Force
+}
+
 Write-Host ""
 Write-Host "Done! Open Antigravity -> Customizations -> antigravity-discord-rpc (or start a new chat) to use it."
+Write-Host "If using Antigravity IDE, reload the IDE window to activate file-level tracking."
 Write-Host "Make sure Discord Desktop is open with Activity Privacy enabled."

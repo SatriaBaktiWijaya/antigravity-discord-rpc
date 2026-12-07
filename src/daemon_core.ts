@@ -9,12 +9,15 @@ import {
 } from "./config.js";
 import { getControlPipePath, sendControlRequest } from "./control_ipc.js";
 import { DiscordIpcClient } from "./discord_ipc.js";
+import { readGitRepoInfo } from "./git_info.js";
 import { formatActivity, mapEventToPhase } from "./tool_mapper.js";
 import type {
   ConnectionState,
   ControlRequest,
   ControlResponse,
   DiscordActivity,
+  IdeEventPayload,
+  IdeSessionState,
   ManualOverride,
   PartialPluginConfig,
   PluginConfig,
@@ -96,6 +99,7 @@ export class PresenceDaemon {
   private config: PluginConfig;
   private paused = false;
   private sessions = new Map<string, SessionState>();
+  private ideState: IdeSessionState | null = null;
   private recentEvents: RecentHookEvent[] = [];
   private activeConversationId: string | null = null;
   private sessionStartTimestampSec = Math.floor(Date.now() / 1000);
@@ -251,6 +255,7 @@ export class PresenceDaemon {
   private isNewerClientBuild(req: ControlRequest): boolean {
     if (
       req.type !== "hook_event" &&
+      req.type !== "ide_event" &&
       req.type !== "register_lease" &&
       req.type !== "heartbeat"
     ) {
@@ -271,6 +276,10 @@ export class PresenceDaemon {
     switch (req.type) {
       case "hook_event":
         this.onHookEvent(req.event);
+        return { ok: true, status: this.getStatus() };
+
+      case "ide_event":
+        this.onIdeEvent(req.event);
         return { ok: true, status: this.getStatus() };
 
       case "register_lease":
@@ -373,6 +382,8 @@ export class PresenceDaemon {
 
     const { phase, phaseKey, active } = mapEventToPhase(event, this.config);
     const previous = this.sessions.get(event.conversationId);
+    const workspacePath = event.workspacePath || previous?.workspacePath || "";
+    const gitInfo = workspacePath ? readGitRepoInfo(workspacePath, event.timestamp) : {};
 
     if (previous?.phaseKey !== phaseKey) {
       this.animationFrame = 0;
@@ -380,8 +391,10 @@ export class PresenceDaemon {
 
     this.sessions.set(event.conversationId, {
       conversationId: event.conversationId,
-      workspacePath: event.workspacePath || previous?.workspacePath || "",
+      workspacePath,
       workspaceName: event.workspaceName || previous?.workspaceName || "",
+      gitBranch: gitInfo.branch ?? previous?.gitBranch,
+      gitRepoUrl: gitInfo.repoUrl ?? previous?.gitRepoUrl,
       phase,
       phaseKey,
       active,
@@ -391,6 +404,28 @@ export class PresenceDaemon {
     this.activeConversationId = event.conversationId;
     this.pruneOldSessions(event.timestamp);
 
+    this.touchHookFallbackLease();
+
+    const immediate =
+      event.hookEventName === "SessionStart" || event.hookEventName === "Stop";
+    this.schedulePublish(immediate ? 50 : 400);
+  }
+
+  private onIdeEvent(event: IdeEventPayload): void {
+    this.config = loadConfig(this.dataDir);
+    const gitInfo = event.workspacePath
+      ? readGitRepoInfo(event.workspacePath, event.timestamp)
+      : {};
+    this.ideState = {
+      ...event,
+      gitBranch: gitInfo.branch,
+      gitRepoUrl: gitInfo.repoUrl,
+    };
+    this.touchHookFallbackLease();
+    this.schedulePublish(350);
+  }
+
+  private touchHookFallbackLease(): void {
     if (!this.hasSeenMcpLease && this.leases.size === 0) {
       this.leases.set(HOOK_FALLBACK_LEASE_ID, {
         pid: HOOK_FALLBACK_LEASE_ID,
@@ -401,10 +436,6 @@ export class PresenceDaemon {
       this.leases.get(HOOK_FALLBACK_LEASE_ID)!.expiresAt =
         Date.now() + this.hookFallbackTtlMs;
     }
-
-    const immediate =
-      event.hookEventName === "SessionStart" || event.hookEventName === "Stop";
-    this.schedulePublish(immediate ? 50 : 400);
   }
 
   private pruneOldSessions(now: number): void {
@@ -642,6 +673,7 @@ export class PresenceDaemon {
       this.sessionStartTimestampSec,
       this.manualOverride,
       this.animationFrame,
+      this.ideState,
     );
     this.currentActivity = activity;
 

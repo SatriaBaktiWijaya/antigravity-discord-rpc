@@ -32,13 +32,21 @@ export const DEFAULT_CLIENT_ID = "1579529336346771537";
 export const DEFAULT_LARGE_IMAGE =
   "https://antigravity.google/assets/image/brand/antigravity-icon__full-color.png";
 
+export const PLUGIN_REPO_URL =
+  "https://github.com/SatriaBaktiWijaya/antigravity-discord-rpc";
+
+const MODEL_BADGE_BASE =
+  "https://raw.githubusercontent.com/SatriaBaktiWijaya/antigravity-discord-rpc/main/assets/models";
+
 export const DEFAULT_MODEL_BADGES = {
-  gemini:
-    "https://raw.githubusercontent.com/SatriaBaktiWijaya/antigravity-discord-rpc/main/assets/models/gemini.png",
-  claude:
-    "https://raw.githubusercontent.com/SatriaBaktiWijaya/antigravity-discord-rpc/main/assets/models/claude.png",
-  openai:
-    "https://raw.githubusercontent.com/SatriaBaktiWijaya/antigravity-discord-rpc/main/assets/models/openai.png",
+  gemini: `${MODEL_BADGE_BASE}/gemini.png`,
+  claude: `${MODEL_BADGE_BASE}/claude.png`,
+  openai: `${MODEL_BADGE_BASE}/openai.png`,
+  deepseek: `${MODEL_BADGE_BASE}/deepseek.png`,
+  llama: `${MODEL_BADGE_BASE}/llama.png`,
+  qwen: `${MODEL_BADGE_BASE}/qwen.png`,
+  mistral: `${MODEL_BADGE_BASE}/mistral.png`,
+  grok: `${MODEL_BADGE_BASE}/grok.png`,
 } as const;
 
 export function resolveDataDir(explicitDir?: string): string {
@@ -67,6 +75,11 @@ export function getDefaultConfig(): PluginConfig {
     customWorkspaceLabel: "",
     showModel: true,
     showModelBadge: true,
+    showGitBranch: true,
+    showGetPluginButton: false,
+    showRepoButton: false,
+    customButtonLabel: "",
+    customButtonUrl: "",
     privateWorkspaces: [],
     idleText: "Idle",
     animationStyle: "spinner",
@@ -76,6 +89,11 @@ export function getDefaultConfig(): PluginConfig {
     smallImageGemini: DEFAULT_MODEL_BADGES.gemini,
     smallImageClaude: DEFAULT_MODEL_BADGES.claude,
     smallImageOpenai: DEFAULT_MODEL_BADGES.openai,
+    smallImageDeepseek: DEFAULT_MODEL_BADGES.deepseek,
+    smallImageLlama: DEFAULT_MODEL_BADGES.llama,
+    smallImageQwen: DEFAULT_MODEL_BADGES.qwen,
+    smallImageMistral: DEFAULT_MODEL_BADGES.mistral,
+    smallImageGrok: DEFAULT_MODEL_BADGES.grok,
   };
 }
 
@@ -95,6 +113,14 @@ function readStoredConfig(configPath: string): PartialPluginConfig {
   }
 }
 
+function pickBool(val: unknown, fallback: boolean): boolean {
+  return typeof val === "boolean" ? val : fallback;
+}
+
+function pickTrimmedString(val: unknown, fallback: string): string {
+  return typeof val === "string" ? val.trim() : fallback;
+}
+
 function normalizeConfig(
   stored: PartialPluginConfig,
   envClientId?: string,
@@ -111,21 +137,25 @@ function normalizeConfig(
 
   return {
     clientId: effectiveClientId,
-    enabled: typeof stored.enabled === "boolean" ? stored.enabled : defaults.enabled,
-    hideWorkspace:
-      typeof stored.hideWorkspace === "boolean"
-        ? stored.hideWorkspace
-        : defaults.hideWorkspace,
-    customWorkspaceLabel:
-      typeof stored.customWorkspaceLabel === "string"
-        ? stored.customWorkspaceLabel.trim()
-        : defaults.customWorkspaceLabel,
-    showModel:
-      typeof stored.showModel === "boolean" ? stored.showModel : defaults.showModel,
-    showModelBadge:
-      typeof stored.showModelBadge === "boolean"
-        ? stored.showModelBadge
-        : defaults.showModelBadge,
+    enabled: pickBool(stored.enabled, defaults.enabled),
+    hideWorkspace: pickBool(stored.hideWorkspace, defaults.hideWorkspace),
+    customWorkspaceLabel: pickTrimmedString(
+      stored.customWorkspaceLabel,
+      defaults.customWorkspaceLabel,
+    ),
+    showModel: pickBool(stored.showModel, defaults.showModel),
+    showModelBadge: pickBool(stored.showModelBadge, defaults.showModelBadge),
+    showGitBranch: pickBool(stored.showGitBranch, defaults.showGitBranch),
+    showGetPluginButton: pickBool(
+      stored.showGetPluginButton,
+      defaults.showGetPluginButton,
+    ),
+    showRepoButton: pickBool(stored.showRepoButton, defaults.showRepoButton),
+    customButtonLabel: pickTrimmedString(
+      stored.customButtonLabel,
+      defaults.customButtonLabel,
+    ),
+    customButtonUrl: pickTrimmedString(stored.customButtonUrl, defaults.customButtonUrl),
     privateWorkspaces: Array.isArray(stored.privateWorkspaces)
       ? stored.privateWorkspaces
           .filter((item): item is string => typeof item === "string")
@@ -141,30 +171,35 @@ function normalizeConfig(
       VALID_ANIMATION_STYLES.has(stored.animationStyle as AnimationStyle)
         ? (stored.animationStyle as AnimationStyle)
         : defaults.animationStyle,
-    largeImage:
-      typeof stored.largeImage === "string"
-        ? stored.largeImage.trim()
-        : defaults.largeImage,
-    smallImageActive:
-      typeof stored.smallImageActive === "string"
-        ? stored.smallImageActive.trim()
-        : defaults.smallImageActive,
-    smallImageIdle:
-      typeof stored.smallImageIdle === "string"
-        ? stored.smallImageIdle.trim()
-        : defaults.smallImageIdle,
-    smallImageGemini:
-      typeof stored.smallImageGemini === "string"
-        ? stored.smallImageGemini.trim()
-        : defaults.smallImageGemini,
-    smallImageClaude:
-      typeof stored.smallImageClaude === "string"
-        ? stored.smallImageClaude.trim()
-        : defaults.smallImageClaude,
-    smallImageOpenai:
-      typeof stored.smallImageOpenai === "string"
-        ? stored.smallImageOpenai.trim()
-        : defaults.smallImageOpenai,
+    largeImage: pickTrimmedString(stored.largeImage, defaults.largeImage),
+    smallImageActive: pickTrimmedString(
+      stored.smallImageActive,
+      defaults.smallImageActive,
+    ),
+    smallImageIdle: pickTrimmedString(stored.smallImageIdle, defaults.smallImageIdle),
+    smallImageGemini: pickTrimmedString(
+      stored.smallImageGemini,
+      defaults.smallImageGemini,
+    ),
+    smallImageClaude: pickTrimmedString(
+      stored.smallImageClaude,
+      defaults.smallImageClaude,
+    ),
+    smallImageOpenai: pickTrimmedString(
+      stored.smallImageOpenai,
+      defaults.smallImageOpenai,
+    ),
+    smallImageDeepseek: pickTrimmedString(
+      stored.smallImageDeepseek,
+      defaults.smallImageDeepseek,
+    ),
+    smallImageLlama: pickTrimmedString(stored.smallImageLlama, defaults.smallImageLlama),
+    smallImageQwen: pickTrimmedString(stored.smallImageQwen, defaults.smallImageQwen),
+    smallImageMistral: pickTrimmedString(
+      stored.smallImageMistral,
+      defaults.smallImageMistral,
+    ),
+    smallImageGrok: pickTrimmedString(stored.smallImageGrok, defaults.smallImageGrok),
   };
 }
 

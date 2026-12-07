@@ -95,7 +95,29 @@ export function createDiscordRpcMcpServer(deps: McpServerDeps): McpServer {
         showModelBadge: z
           .boolean()
           .optional()
-          .describe("Show model family corner badge (Gemini, Claude, ChatGPT/OpenAI)"),
+          .describe(
+            "Show model family corner badge (Gemini, Claude, ChatGPT, DeepSeek, Llama, Qwen, Mistral, Grok)",
+          ),
+        showGitBranch: z
+          .boolean()
+          .optional()
+          .describe("Show active Git branch beside workspace name when not private"),
+        showGetPluginButton: z
+          .boolean()
+          .optional()
+          .describe("Show an optional 'Get Plugin' link button on the Discord card"),
+        showRepoButton: z
+          .boolean()
+          .optional()
+          .describe("Show an optional 'View Repo' button for public GitHub/GitLab/Bitbucket repos"),
+        customButtonLabel: z
+          .string()
+          .optional()
+          .describe("Optional custom button label (max 32 chars)"),
+        customButtonUrl: z
+          .string()
+          .optional()
+          .describe("Optional custom button https:// URL"),
         privateWorkspaces: z
           .array(z.string())
           .optional()
@@ -127,6 +149,14 @@ export function createDiscordRpcMcpServer(deps: McpServerDeps): McpServer {
         patch.customWorkspaceLabel = args.customWorkspaceLabel;
       if (args.showModel !== undefined) patch.showModel = args.showModel;
       if (args.showModelBadge !== undefined) patch.showModelBadge = args.showModelBadge;
+      if (args.showGitBranch !== undefined) patch.showGitBranch = args.showGitBranch;
+      if (args.showGetPluginButton !== undefined)
+        patch.showGetPluginButton = args.showGetPluginButton;
+      if (args.showRepoButton !== undefined) patch.showRepoButton = args.showRepoButton;
+      if (args.customButtonLabel !== undefined)
+        patch.customButtonLabel = args.customButtonLabel;
+      if (args.customButtonUrl !== undefined)
+        patch.customButtonUrl = args.customButtonUrl;
       if (args.privateWorkspaces !== undefined)
         patch.privateWorkspaces = args.privateWorkspaces;
       if (args.idleText !== undefined) patch.idleText = args.idleText;

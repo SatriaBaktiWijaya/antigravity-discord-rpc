@@ -5,7 +5,9 @@ An Antigravity plugin that displays your active Antigravity workspace and agent 
 ## Features
 
 - **Automatic Agent Phase Tracking (`hooks.json`):** Updates Discord as Antigravity transitions between `Thinking...`, `Planning...`, `Reading & researching`, `Editing code`, `Running command`, `Orchestrating agents`, and `Idle`—with rate-safe ASCII spinner animations while active.
-- **Zero-Config Default Branding:** Ships with a public default Discord Application ID, a Discord mark plugin icon (`assets/logo.svg`), the official Google Antigravity brand mark (`assets/antigravity-icon.png`), and automatic corner badges for **Gemini**, **Claude**, and **ChatGPT/OpenAI** models (`assets/models/`).
+- **Zero-Config Default Branding:** Ships with a public default Discord Application ID, a Discord mark plugin icon (`assets/logo.svg`), the official Google Antigravity brand mark (`assets/antigravity-icon.png`), and automatic corner badges for **Gemini**, **Claude**, **ChatGPT/OpenAI**, **DeepSeek**, **Llama**, **Qwen**, **Mistral**, and **Grok** (`assets/models/`).
+- **Git Branch & Optional Link Buttons:** Reads active `.git/HEAD` branch cleanly (e.g., `Working on Discord Plugin (main)`), and supports optional `View Repo` / `Get Plugin` Discord buttons when opted in.
+- **Antigravity IDE Companion Extension (`ide-extension/`):** Optional VS Code extension for Antigravity IDE that reports active file and language (`Editing daemon_core.ts`) to the shared daemon whenever the agent is idle.
 - **Privacy First:** Never forwards or stores user prompts (`lastUserInput`) or tool/command arguments (`toolCall.args`). Includes `hideWorkspace`, `privateWorkspaces`, and `customWorkspaceLabel` options.
 - **Persistent Multi-Window Coordinator:** A singleton background daemon keeps your Discord IPC connection alive across idle turns and multi-window sessions, clearing Discord Rich Presence automatically when Antigravity exits.
 - **MCP Controls & Skill (`mcp_config.json`, `skills/discord-rpc/`):** Inspect status, configure privacy, override text, or pause/resume right from chat.
@@ -61,7 +63,12 @@ Settings can be updated in chat via the `discord_rpc_configure` MCP tool (or by 
 | `privateWorkspaces` | `[]` | Specific folder names or paths to mask |
 | `customWorkspaceLabel` | `""` | Custom first-line details label |
 | `showModel` | `true` | Display the active AI model name directly on the card and tooltip when non-`auto` |
-| `showModelBadge` | `true` | Automatically display a corner badge for Gemini, Claude, or ChatGPT/OpenAI models |
+| `showModelBadge` | `true` | Automatically display a corner badge for Gemini, Claude, ChatGPT, DeepSeek, Llama, Qwen, Mistral, or Grok |
+| `showGitBranch` | `true` | Show the active Git branch beside the workspace name (hidden when workspace is private) |
+| `showGetPluginButton` | `false` | Show an optional `"Get Plugin"` button on your Discord card |
+| `showRepoButton` | `false` | Show an optional `"View Repo"` button for public GitHub/GitLab/Bitbucket/Codeberg origins |
+| `customButtonLabel` | `""` | Optional custom Discord button label |
+| `customButtonUrl` | `""` | Optional custom Discord button `https://` URL |
 | `idleText` | `"Idle"` | Status shown after a turn finishes (`Stop` hook) |
 | `animationStyle` | `"spinner"` | Active phase ASCII animation preset (`"spinner"`, `"kaomoji"`, `"ascii-bar"`, `"none"`) |
 | `largeImage` | Official `antigravity.google` PNG URL | HTTPS image URL or Discord Developer Portal asset key |

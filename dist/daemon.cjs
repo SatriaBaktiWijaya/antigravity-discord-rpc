@@ -23,7 +23,7 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 ));
 
 // src/daemon_core.ts
-var import_node_fs2 = __toESM(require("node:fs"), 1);
+var import_node_fs3 = __toESM(require("node:fs"), 1);
 var import_node_net3 = __toESM(require("node:net"), 1);
 
 // src/config.ts
@@ -31,8 +31,8 @@ var import_node_fs = __toESM(require("node:fs"), 1);
 var import_node_os = __toESM(require("node:os"), 1);
 var import_node_path = __toESM(require("node:path"), 1);
 function getBuildInfo() {
-  const buildId = true ? "0.1.0-9c2ed455" : "dev";
-  const buildTs = true ? 1796663113269 : 0;
+  const buildId = true ? "0.1.0-83be2b31" : "dev";
+  const buildTs = true ? 1796664080377 : 0;
   return { buildId, buildTs };
 }
 var VALID_ANIMATION_STYLES = /* @__PURE__ */ new Set([
@@ -43,10 +43,17 @@ var VALID_ANIMATION_STYLES = /* @__PURE__ */ new Set([
 ]);
 var DEFAULT_CLIENT_ID = "1579529336346771537";
 var DEFAULT_LARGE_IMAGE = "https://antigravity.google/assets/image/brand/antigravity-icon__full-color.png";
+var PLUGIN_REPO_URL = "https://github.com/SatriaBaktiWijaya/antigravity-discord-rpc";
+var MODEL_BADGE_BASE = "https://raw.githubusercontent.com/SatriaBaktiWijaya/antigravity-discord-rpc/main/assets/models";
 var DEFAULT_MODEL_BADGES = {
-  gemini: "https://raw.githubusercontent.com/SatriaBaktiWijaya/antigravity-discord-rpc/main/assets/models/gemini.png",
-  claude: "https://raw.githubusercontent.com/SatriaBaktiWijaya/antigravity-discord-rpc/main/assets/models/claude.png",
-  openai: "https://raw.githubusercontent.com/SatriaBaktiWijaya/antigravity-discord-rpc/main/assets/models/openai.png"
+  gemini: `${MODEL_BADGE_BASE}/gemini.png`,
+  claude: `${MODEL_BADGE_BASE}/claude.png`,
+  openai: `${MODEL_BADGE_BASE}/openai.png`,
+  deepseek: `${MODEL_BADGE_BASE}/deepseek.png`,
+  llama: `${MODEL_BADGE_BASE}/llama.png`,
+  qwen: `${MODEL_BADGE_BASE}/qwen.png`,
+  mistral: `${MODEL_BADGE_BASE}/mistral.png`,
+  grok: `${MODEL_BADGE_BASE}/grok.png`
 };
 function resolveDataDir(explicitDir) {
   const candidates = [
@@ -72,6 +79,11 @@ function getDefaultConfig() {
     customWorkspaceLabel: "",
     showModel: true,
     showModelBadge: true,
+    showGitBranch: true,
+    showGetPluginButton: false,
+    showRepoButton: false,
+    customButtonLabel: "",
+    customButtonUrl: "",
     privateWorkspaces: [],
     idleText: "Idle",
     animationStyle: "spinner",
@@ -80,7 +92,12 @@ function getDefaultConfig() {
     smallImageIdle: "",
     smallImageGemini: DEFAULT_MODEL_BADGES.gemini,
     smallImageClaude: DEFAULT_MODEL_BADGES.claude,
-    smallImageOpenai: DEFAULT_MODEL_BADGES.openai
+    smallImageOpenai: DEFAULT_MODEL_BADGES.openai,
+    smallImageDeepseek: DEFAULT_MODEL_BADGES.deepseek,
+    smallImageLlama: DEFAULT_MODEL_BADGES.llama,
+    smallImageQwen: DEFAULT_MODEL_BADGES.qwen,
+    smallImageMistral: DEFAULT_MODEL_BADGES.mistral,
+    smallImageGrok: DEFAULT_MODEL_BADGES.grok
   };
 }
 function readStoredConfig(configPath) {
@@ -98,26 +115,69 @@ function readStoredConfig(configPath) {
     return {};
   }
 }
+function pickBool(val, fallback) {
+  return typeof val === "boolean" ? val : fallback;
+}
+function pickTrimmedString(val, fallback) {
+  return typeof val === "string" ? val.trim() : fallback;
+}
 function normalizeConfig(stored, envClientId) {
   const defaults = getDefaultConfig();
   const storedClientId = typeof stored.clientId === "string" && stored.clientId.trim().length > 0 ? stored.clientId.trim() : defaults.clientId;
   const effectiveClientId = envClientId && envClientId.trim().length > 0 ? envClientId.trim() : storedClientId;
   return {
     clientId: effectiveClientId,
-    enabled: typeof stored.enabled === "boolean" ? stored.enabled : defaults.enabled,
-    hideWorkspace: typeof stored.hideWorkspace === "boolean" ? stored.hideWorkspace : defaults.hideWorkspace,
-    customWorkspaceLabel: typeof stored.customWorkspaceLabel === "string" ? stored.customWorkspaceLabel.trim() : defaults.customWorkspaceLabel,
-    showModel: typeof stored.showModel === "boolean" ? stored.showModel : defaults.showModel,
-    showModelBadge: typeof stored.showModelBadge === "boolean" ? stored.showModelBadge : defaults.showModelBadge,
+    enabled: pickBool(stored.enabled, defaults.enabled),
+    hideWorkspace: pickBool(stored.hideWorkspace, defaults.hideWorkspace),
+    customWorkspaceLabel: pickTrimmedString(
+      stored.customWorkspaceLabel,
+      defaults.customWorkspaceLabel
+    ),
+    showModel: pickBool(stored.showModel, defaults.showModel),
+    showModelBadge: pickBool(stored.showModelBadge, defaults.showModelBadge),
+    showGitBranch: pickBool(stored.showGitBranch, defaults.showGitBranch),
+    showGetPluginButton: pickBool(
+      stored.showGetPluginButton,
+      defaults.showGetPluginButton
+    ),
+    showRepoButton: pickBool(stored.showRepoButton, defaults.showRepoButton),
+    customButtonLabel: pickTrimmedString(
+      stored.customButtonLabel,
+      defaults.customButtonLabel
+    ),
+    customButtonUrl: pickTrimmedString(stored.customButtonUrl, defaults.customButtonUrl),
     privateWorkspaces: Array.isArray(stored.privateWorkspaces) ? stored.privateWorkspaces.filter((item) => typeof item === "string").map((item) => item.trim()).filter((item) => item.length > 0) : defaults.privateWorkspaces,
     idleText: typeof stored.idleText === "string" && stored.idleText.trim().length > 0 ? stored.idleText.trim() : defaults.idleText,
     animationStyle: typeof stored.animationStyle === "string" && VALID_ANIMATION_STYLES.has(stored.animationStyle) ? stored.animationStyle : defaults.animationStyle,
-    largeImage: typeof stored.largeImage === "string" ? stored.largeImage.trim() : defaults.largeImage,
-    smallImageActive: typeof stored.smallImageActive === "string" ? stored.smallImageActive.trim() : defaults.smallImageActive,
-    smallImageIdle: typeof stored.smallImageIdle === "string" ? stored.smallImageIdle.trim() : defaults.smallImageIdle,
-    smallImageGemini: typeof stored.smallImageGemini === "string" ? stored.smallImageGemini.trim() : defaults.smallImageGemini,
-    smallImageClaude: typeof stored.smallImageClaude === "string" ? stored.smallImageClaude.trim() : defaults.smallImageClaude,
-    smallImageOpenai: typeof stored.smallImageOpenai === "string" ? stored.smallImageOpenai.trim() : defaults.smallImageOpenai
+    largeImage: pickTrimmedString(stored.largeImage, defaults.largeImage),
+    smallImageActive: pickTrimmedString(
+      stored.smallImageActive,
+      defaults.smallImageActive
+    ),
+    smallImageIdle: pickTrimmedString(stored.smallImageIdle, defaults.smallImageIdle),
+    smallImageGemini: pickTrimmedString(
+      stored.smallImageGemini,
+      defaults.smallImageGemini
+    ),
+    smallImageClaude: pickTrimmedString(
+      stored.smallImageClaude,
+      defaults.smallImageClaude
+    ),
+    smallImageOpenai: pickTrimmedString(
+      stored.smallImageOpenai,
+      defaults.smallImageOpenai
+    ),
+    smallImageDeepseek: pickTrimmedString(
+      stored.smallImageDeepseek,
+      defaults.smallImageDeepseek
+    ),
+    smallImageLlama: pickTrimmedString(stored.smallImageLlama, defaults.smallImageLlama),
+    smallImageQwen: pickTrimmedString(stored.smallImageQwen, defaults.smallImageQwen),
+    smallImageMistral: pickTrimmedString(
+      stored.smallImageMistral,
+      defaults.smallImageMistral
+    ),
+    smallImageGrok: pickTrimmedString(stored.smallImageGrok, defaults.smallImageGrok)
   };
 }
 function loadConfig(dataDir) {
@@ -463,6 +523,125 @@ var DiscordIpcClient = class extends import_node_events.EventEmitter {
   }
 };
 
+// src/git_info.ts
+var import_node_fs2 = __toESM(require("node:fs"), 1);
+var import_node_path4 = __toESM(require("node:path"), 1);
+var CACHE_TTL_MS = 1e4;
+var gitCache = /* @__PURE__ */ new Map();
+function findGitDir(startPath) {
+  let current = import_node_path4.default.resolve(startPath);
+  for (let depth = 0; depth < 6; depth++) {
+    const candidate = import_node_path4.default.join(current, ".git");
+    try {
+      const stat = import_node_fs2.default.statSync(candidate);
+      if (stat.isDirectory()) {
+        return candidate;
+      }
+      if (stat.isFile()) {
+        const content = import_node_fs2.default.readFileSync(candidate, "utf8");
+        const match = content.match(/^gitdir:\s*(.+)$/im);
+        if (match?.[1]) {
+          return import_node_path4.default.resolve(current, match[1].trim());
+        }
+      }
+    } catch {
+    }
+    const parent = import_node_path4.default.dirname(current);
+    if (parent === current) {
+      break;
+    }
+    current = parent;
+  }
+  return null;
+}
+function parseGitHead(gitDir) {
+  try {
+    const head = import_node_fs2.default.readFileSync(import_node_path4.default.join(gitDir, "HEAD"), "utf8").trim();
+    const refMatch = head.match(/^ref:\s*refs\/heads\/(.+)$/);
+    if (refMatch?.[1]) {
+      return refMatch[1].trim();
+    }
+    if (/^[0-9a-f]{7,64}$/i.test(head)) {
+      return head.slice(0, 7);
+    }
+  } catch {
+    return void 0;
+  }
+  return void 0;
+}
+function normalizePublicRepoUrl(rawUrl) {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) {
+    return void 0;
+  }
+  const sshMatch = trimmed.match(/^git@([a-z0-9.-]+):([^/]+\/[^/]+?)(?:\.git)?\/?$/i);
+  if (sshMatch?.[1] && sshMatch[2]) {
+    const host = sshMatch[1].toLowerCase();
+    if (host === "github.com" || host === "gitlab.com" || host === "bitbucket.org") {
+      return `https://${host}/${sshMatch[2]}`;
+    }
+    return void 0;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:" && parsed.protocol !== "ssh:") {
+      return void 0;
+    }
+    const host = parsed.hostname.toLowerCase();
+    if (!host) {
+      return void 0;
+    }
+    const cleanPath = parsed.pathname.replace(/\.git\/?$/i, "").replace(/\/+$/, "");
+    if (!cleanPath || cleanPath === "/") {
+      return void 0;
+    }
+    if (host === "github.com" || host === "gitlab.com" || host === "bitbucket.org" || host === "codeberg.org") {
+      return `https://${host}${cleanPath}`;
+    }
+  } catch {
+    return void 0;
+  }
+  return void 0;
+}
+function parseOriginRemoteUrl(gitDir) {
+  try {
+    const cfg = import_node_fs2.default.readFileSync(import_node_path4.default.join(gitDir, "config"), "utf8");
+    const originSection = cfg.match(/\[remote\s+"origin"\]([\s\S]*?)(?:\n\[|$)/i);
+    if (!originSection?.[1]) {
+      return void 0;
+    }
+    const urlMatch = originSection[1].match(/^\s*url\s*=\s*(.+)$/im);
+    if (!urlMatch?.[1]) {
+      return void 0;
+    }
+    return normalizePublicRepoUrl(urlMatch[1]);
+  } catch {
+    return void 0;
+  }
+}
+function readGitRepoInfo(workspacePath, now = Date.now()) {
+  if (!workspacePath || workspacePath.trim().length === 0) {
+    return {};
+  }
+  const key = import_node_path4.default.resolve(workspacePath.trim());
+  const cached = gitCache.get(key);
+  if (cached && cached.expiresAt > now) {
+    return cached.info;
+  }
+  const gitDir = findGitDir(key);
+  if (!gitDir) {
+    const empty = {};
+    gitCache.set(key, { info: empty, expiresAt: now + CACHE_TTL_MS });
+    return empty;
+  }
+  const info = {
+    branch: parseGitHead(gitDir),
+    repoUrl: parseOriginRemoteUrl(gitDir)
+  };
+  gitCache.set(key, { info, expiresAt: now + CACHE_TTL_MS });
+  return info;
+}
+
 // src/tool_mapper.ts
 var TOOL_PHASE_MAP = {
   read_file: { phase: "Reading & researching", phaseKey: "reading" },
@@ -513,11 +692,7 @@ var ANIMATION_FRAMES = {
       "(\u30FB_\u30FB;) Thinking..",
       "( \u2022\u0300_\u2022\u0301 )\u2727 Thinking..."
     ],
-    planning: [
-      "(\u30FB\u03C9\u30FB)\u03C6 Plan.",
-      "(\uFFE3^\uFFE3)\u309E Plan..",
-      "(\u2728\uFF65\u03C9\uFF65) Plan..."
-    ],
+    planning: ["(\u30FB\u03C9\u30FB)\u03C6 Plan.", "(\uFFE3^\uFFE3)\u309E Plan..", "(\u2728\uFF65\u03C9\uFF65) Plan..."],
     editing: [
       "(\uFF89\u25D5\u30EE\u25D5)\uFF89 Edit.",
       "(\uFF89\u25D5\u30EE\u25D5)\uFF89*:\uFF65 Edit..",
@@ -549,6 +724,42 @@ var ANIMATION_FRAMES = {
     tools: ["[+  ] Tools", "[++ ] Tools", "[+++] Tools"]
   }
 };
+var PROVIDER_KEYWORDS = [
+  { provider: "gemini", terms: ["gemini"] },
+  { provider: "claude", terms: ["claude"] },
+  { provider: "deepseek", terms: ["deepseek"] },
+  { provider: "llama", terms: ["llama"] },
+  { provider: "qwen", terms: ["qwen", "qwq"] },
+  { provider: "mistral", terms: ["mistral", "mixtral", "codestral", "devstral"] },
+  { provider: "grok", terms: ["grok", "xai"] },
+  { provider: "openai", terms: ["gpt", "chatgpt", "openai"] }
+];
+var BADGE_CONFIG_KEYS = {
+  gemini: "smallImageGemini",
+  claude: "smallImageClaude",
+  openai: "smallImageOpenai",
+  deepseek: "smallImageDeepseek",
+  llama: "smallImageLlama",
+  qwen: "smallImageQwen",
+  mistral: "smallImageMistral",
+  grok: "smallImageGrok"
+};
+var BRAND_TOKEN_CASING = {
+  deepseek: "DeepSeek",
+  qwen: "Qwen",
+  qwq: "QwQ",
+  openai: "OpenAI",
+  chatgpt: "ChatGPT",
+  llama: "Llama",
+  mistral: "Mistral",
+  mixtral: "Mixtral",
+  codestral: "Codestral",
+  devstral: "Devstral",
+  grok: "Grok",
+  r1: "R1",
+  v3: "V3"
+};
+var EFFORT_SUFFIXES = /* @__PURE__ */ new Set(["xhigh", "high", "medium", "low"]);
 function clampDiscordText(text, fallback = "Antigravity") {
   const trimmed = text.trim();
   if (trimmed.length === 0) {
@@ -606,7 +817,6 @@ function formatAnimatedPhase(session, style, frameIndex) {
   const safeIdx = Math.abs(frameIndex) % frames.length;
   return frames[safeIdx] ?? session.phase;
 }
-var EFFORT_SUFFIXES = /* @__PURE__ */ new Set(["xhigh", "high", "medium", "low"]);
 function detectModelProvider(modelName) {
   if (!modelName) {
     return null;
@@ -615,13 +825,12 @@ function detectModelProvider(modelName) {
   if (!lower || lower === "auto") {
     return null;
   }
-  if (lower.includes("gemini")) {
-    return "gemini";
+  for (const rule of PROVIDER_KEYWORDS) {
+    if (rule.terms.some((term) => lower.includes(term))) {
+      return rule.provider;
+    }
   }
-  if (lower.includes("claude")) {
-    return "claude";
-  }
-  if (lower.includes("gpt") || lower.includes("chatgpt") || lower.includes("openai") || /^o[134]([-_\s]|$)/.test(lower)) {
+  if (/^o[134]([-_\s]|$)/.test(lower)) {
     return "openai";
   }
   return null;
@@ -644,14 +853,20 @@ function formatModelDisplayName(modelName) {
   if (/^o[134](-|$)/i.test(lower)) {
     return lower;
   }
-  const parts = trimmed.split("-").filter(Boolean);
+  const rawParts = trimmed.split("-").filter(Boolean);
+  const parts = rawParts[0]?.toLowerCase() === "meta" && rawParts[1]?.toLowerCase().startsWith("llama") ? rawParts.slice(1) : rawParts;
   if (parts.length > 2 && EFFORT_SUFFIXES.has(parts[parts.length - 1].toLowerCase())) {
     parts.pop();
   }
   const formatted = [];
   for (let i = 0; i < parts.length; i++) {
     const token = parts[i];
+    const lowerToken = token.toLowerCase();
     const next = parts[i + 1];
+    if (BRAND_TOKEN_CASING[lowerToken]) {
+      formatted.push(BRAND_TOKEN_CASING[lowerToken]);
+      continue;
+    }
     if (/^\d+$/.test(token) && next && /^\d+$/.test(next) && i > 0) {
       formatted.push(`${token}.${next}`);
       i += 1;
@@ -661,53 +876,109 @@ function formatModelDisplayName(modelName) {
       formatted.push(token);
       continue;
     }
+    if (/^\d+[bm]$/i.test(token)) {
+      formatted.push(token.toUpperCase());
+      continue;
+    }
     formatted.push(token.charAt(0).toUpperCase() + token.slice(1).toLowerCase());
   }
   return formatted.join(" ");
 }
 function resolveModelBadgeImage(provider, config) {
-  switch (provider) {
-    case "gemini":
-      return config.smallImageGemini;
-    case "claude":
-      return config.smallImageClaude;
-    case "openai":
-      return config.smallImageOpenai;
-    case null:
-      return "";
+  if (!provider) {
+    return "";
   }
+  const key = BADGE_CONFIG_KEYS[provider];
+  const value = config[key];
+  return typeof value === "string" ? value : "";
 }
-function isPrivateWorkspace(session, privateWorkspaces) {
-  if (!session || privateWorkspaces.length === 0) {
+function isWorkspaceNamePrivate(workspaceName, workspacePath, privateWorkspaces) {
+  if (privateWorkspaces.length === 0 || !workspaceName && !workspacePath) {
     return false;
   }
-  const lowerName = session.workspaceName.toLowerCase();
-  const lowerPath = session.workspacePath.toLowerCase();
+  const lowerName = workspaceName.toLowerCase();
+  const lowerPath = workspacePath.toLowerCase();
   return privateWorkspaces.some((entry) => {
     const target = entry.toLowerCase();
     return target === lowerName || target === lowerPath || lowerPath.length > 0 && lowerPath.endsWith(`/${target}`) || lowerPath.length > 0 && lowerPath.endsWith(`\\${target}`);
   });
 }
-function formatActivity(session, config, startTimestampSec, override, frameIndex = 0) {
-  const hidden = config.hideWorkspace || isPrivateWorkspace(session, config.privateWorkspaces);
+function isSafeHttpUrl(url) {
+  if (!url) {
+    return false;
+  }
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+function clampButtonLabel(label) {
+  const trimmed = label.trim();
+  if (trimmed.length <= 32) {
+    return trimmed;
+  }
+  return `${trimmed.slice(0, 29)}...`;
+}
+function buildButtons(config, repoUrl, hidden) {
+  const buttons = [];
+  if (config.customButtonLabel && isSafeHttpUrl(config.customButtonUrl)) {
+    buttons.push({
+      label: clampButtonLabel(config.customButtonLabel),
+      url: config.customButtonUrl
+    });
+  }
+  if (config.showRepoButton && !hidden && isSafeHttpUrl(repoUrl)) {
+    buttons.push({ label: "View Repo", url: repoUrl });
+  }
+  if (config.showGetPluginButton) {
+    buttons.push({ label: "Get Plugin", url: PLUGIN_REPO_URL });
+  }
+  return buttons.slice(0, 2);
+}
+function formatWorkspaceDetails(workspaceName, gitBranch, config, hidden) {
+  if (config.customWorkspaceLabel) {
+    return config.customWorkspaceLabel;
+  }
+  if (!workspaceName || hidden) {
+    return "Coding in Antigravity";
+  }
+  if (config.showGitBranch && gitBranch) {
+    const shortBranch = gitBranch.length > 14 ? `${gitBranch.slice(0, 11)}...` : gitBranch;
+    const withBranch = `Working on ${workspaceName} (${shortBranch})`;
+    if (withBranch.length <= 38) {
+      return withBranch;
+    }
+  }
+  return `Working on ${workspaceName}`;
+}
+function formatActivity(session, config, startTimestampSec, override, frameIndex = 0, ideState = null) {
+  const useIdeState = Boolean(ideState) && !session?.active && (!session || (ideState?.timestamp ?? 0) >= session.updatedAt);
+  const activeWorkspaceName = (useIdeState ? ideState?.workspaceName : session?.workspaceName) || session?.workspaceName || ideState?.workspaceName || "";
+  const activeWorkspacePath = (useIdeState ? ideState?.workspacePath : session?.workspacePath) || session?.workspacePath || ideState?.workspacePath || "";
+  const activeBranch = useIdeState ? ideState?.gitBranch ?? session?.gitBranch : session?.gitBranch ?? ideState?.gitBranch;
+  const activeRepoUrl = useIdeState ? ideState?.gitRepoUrl ?? session?.gitRepoUrl : session?.gitRepoUrl ?? ideState?.gitRepoUrl;
+  const hidden = config.hideWorkspace || isWorkspaceNamePrivate(
+    activeWorkspaceName,
+    activeWorkspacePath,
+    config.privateWorkspaces
+  );
   const modelDisplay = config.showModel ? formatModelDisplayName(session?.modelName) : "";
   const modelProvider = detectModelProvider(session?.modelName);
-  let detailsText = "Coding in Antigravity";
-  if (override?.details && override.details.trim().length > 0) {
-    detailsText = override.details;
-  } else if (config.customWorkspaceLabel) {
-    detailsText = config.customWorkspaceLabel;
-  } else if (session && session.workspaceName && !hidden) {
-    detailsText = `Working on ${session.workspaceName}`;
-  }
-  let stateText = config.idleText || "Idle";
+  const detailsText = override?.details && override.details.trim().length > 0 ? override.details : formatWorkspaceDetails(activeWorkspaceName, activeBranch, config, hidden);
+  let stateText;
   if (override?.state && override.state.trim().length > 0) {
     stateText = override.state;
+  } else if (useIdeState && ideState) {
+    const baseIde = ideState.fileName ? `${ideState.isEditing ? "Editing" : "Viewing"} ${ideState.fileName}` : config.idleText || "Idle";
+    const suffix = modelDisplay || ideState.languageId || "";
+    stateText = suffix ? `${baseIde} \u2022 ${suffix}` : baseIde;
   } else {
     const baseState = session ? formatAnimatedPhase(session, config.animationStyle, frameIndex) : config.idleText || "Idle";
     stateText = modelDisplay ? `${baseState} \u2022 ${modelDisplay}` : baseState;
   }
-  const isActive = Boolean(session?.active);
+  const isActive = Boolean(session?.active) || Boolean(useIdeState && ideState?.isEditing);
   const largeText = modelDisplay ? `Google Antigravity \u2022 ${modelDisplay}` : "Google Antigravity";
   const assets = {};
   if (config.largeImage) {
@@ -722,6 +993,7 @@ function formatActivity(session, config, startTimestampSec, override, frameIndex
     const smallLabel = modelDisplay || (isActive ? "Active" : config.idleText || "Idle");
     assets.small_text = clampDiscordText(smallLabel, "Antigravity");
   }
+  const buttons = buildButtons(config, activeRepoUrl, hidden);
   const activity = {
     details: clampDiscordText(detailsText, "Coding in Antigravity"),
     state: clampDiscordText(stateText, "Idle"),
@@ -731,6 +1003,9 @@ function formatActivity(session, config, startTimestampSec, override, frameIndex
   };
   if (Object.keys(assets).length > 0) {
     activity.assets = assets;
+  }
+  if (buttons.length > 0) {
+    activity.buttons = buttons;
   }
   return activity;
 }
@@ -769,6 +1044,7 @@ var PresenceDaemon = class {
   config;
   paused = false;
   sessions = /* @__PURE__ */ new Map();
+  ideState = null;
   recentEvents = [];
   activeConversationId = null;
   sessionStartTimestampSec = Math.floor(Date.now() / 1e3);
@@ -806,8 +1082,8 @@ var PresenceDaemon = class {
   }
   async start() {
     this.stopped = false;
-    import_node_fs2.default.mkdirSync(this.dataDir, { recursive: true });
-    if (process.platform !== "win32" && import_node_fs2.default.existsSync(this.pipePath)) {
+    import_node_fs3.default.mkdirSync(this.dataDir, { recursive: true });
+    if (process.platform !== "win32" && import_node_fs3.default.existsSync(this.pipePath)) {
       try {
         await sendControlRequest({ type: "get_status" }, this.dataDir, 150);
         throw new Error(`Presence daemon already running at ${this.pipePath}`);
@@ -815,7 +1091,7 @@ var PresenceDaemon = class {
         if (err instanceof Error && err.message.startsWith("Presence daemon already")) {
           throw err;
         }
-        import_node_fs2.default.rmSync(this.pipePath, { force: true });
+        import_node_fs3.default.rmSync(this.pipePath, { force: true });
       }
     }
     await new Promise((resolve, reject) => {
@@ -871,8 +1147,8 @@ var PresenceDaemon = class {
         srv.close(() => resolve());
       });
     }
-    if (process.platform !== "win32" && import_node_fs2.default.existsSync(this.pipePath)) {
-      import_node_fs2.default.rmSync(this.pipePath, { force: true });
+    if (process.platform !== "win32" && import_node_fs3.default.existsSync(this.pipePath)) {
+      import_node_fs3.default.rmSync(this.pipePath, { force: true });
     }
   }
   getStatus() {
@@ -902,7 +1178,7 @@ var PresenceDaemon = class {
     return { ok: false, outdated: true, error: "DAEMON_UPDATING" };
   }
   isNewerClientBuild(req) {
-    if (req.type !== "hook_event" && req.type !== "register_lease" && req.type !== "heartbeat") {
+    if (req.type !== "hook_event" && req.type !== "ide_event" && req.type !== "register_lease" && req.type !== "heartbeat") {
       return false;
     }
     return this.buildTs > 0 && typeof req.buildTs === "number" && req.buildTs > this.buildTs;
@@ -914,6 +1190,9 @@ var PresenceDaemon = class {
     switch (req.type) {
       case "hook_event":
         this.onHookEvent(req.event);
+        return { ok: true, status: this.getStatus() };
+      case "ide_event":
+        this.onIdeEvent(req.event);
         return { ok: true, status: this.getStatus() };
       case "register_lease":
         this.hasSeenMcpLease = true;
@@ -1003,13 +1282,17 @@ var PresenceDaemon = class {
     }
     const { phase, phaseKey, active } = mapEventToPhase(event, this.config);
     const previous = this.sessions.get(event.conversationId);
+    const workspacePath = event.workspacePath || previous?.workspacePath || "";
+    const gitInfo = workspacePath ? readGitRepoInfo(workspacePath, event.timestamp) : {};
     if (previous?.phaseKey !== phaseKey) {
       this.animationFrame = 0;
     }
     this.sessions.set(event.conversationId, {
       conversationId: event.conversationId,
-      workspacePath: event.workspacePath || previous?.workspacePath || "",
+      workspacePath,
       workspaceName: event.workspaceName || previous?.workspaceName || "",
+      gitBranch: gitInfo.branch ?? previous?.gitBranch,
+      gitRepoUrl: gitInfo.repoUrl ?? previous?.gitRepoUrl,
       phase,
       phaseKey,
       active,
@@ -1018,6 +1301,22 @@ var PresenceDaemon = class {
     });
     this.activeConversationId = event.conversationId;
     this.pruneOldSessions(event.timestamp);
+    this.touchHookFallbackLease();
+    const immediate = event.hookEventName === "SessionStart" || event.hookEventName === "Stop";
+    this.schedulePublish(immediate ? 50 : 400);
+  }
+  onIdeEvent(event) {
+    this.config = loadConfig(this.dataDir);
+    const gitInfo = event.workspacePath ? readGitRepoInfo(event.workspacePath, event.timestamp) : {};
+    this.ideState = {
+      ...event,
+      gitBranch: gitInfo.branch,
+      gitRepoUrl: gitInfo.repoUrl
+    };
+    this.touchHookFallbackLease();
+    this.schedulePublish(350);
+  }
+  touchHookFallbackLease() {
     if (!this.hasSeenMcpLease && this.leases.size === 0) {
       this.leases.set(HOOK_FALLBACK_LEASE_ID, {
         pid: HOOK_FALLBACK_LEASE_ID,
@@ -1027,8 +1326,6 @@ var PresenceDaemon = class {
     } else if (this.leases.has(HOOK_FALLBACK_LEASE_ID)) {
       this.leases.get(HOOK_FALLBACK_LEASE_ID).expiresAt = Date.now() + this.hookFallbackTtlMs;
     }
-    const immediate = event.hookEventName === "SessionStart" || event.hookEventName === "Stop";
-    this.schedulePublish(immediate ? 50 : 400);
   }
   pruneOldSessions(now) {
     if (this.sessions.size <= 50) {
@@ -1223,7 +1520,8 @@ var PresenceDaemon = class {
       this.config,
       this.sessionStartTimestampSec,
       this.manualOverride,
-      this.animationFrame
+      this.animationFrame,
+      this.ideState
     );
     this.currentActivity = activity;
     const serialized = JSON.stringify(activity);

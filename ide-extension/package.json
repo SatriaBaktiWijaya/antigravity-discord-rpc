@@ -1,0 +1,51 @@
+{
+  "name": "antigravity-discord-rpc-ide",
+  "displayName": "Antigravity Discord Rich Presence",
+  "description": "Companion VS Code / Antigravity IDE extension that tracks your active file and language for Antigravity Discord Rich Presence.",
+  "version": "0.1.0",
+  "publisher": "satriabaktiwijaya",
+  "icon": "icon.png",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/SatriaBaktiWijaya/antigravity-discord-rpc"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./dist/extension.cjs",
+  "contributes": {
+    "commands": [
+      {
+        "command": "antigravityDiscordRpc.toggle",
+        "title": "Antigravity Discord RPC: Toggle IDE File Tracking"
+      }
+    ],
+    "configuration": {
+      "title": "Antigravity Discord Rich Presence",
+      "properties": {
+        "antigravityDiscordRpc.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Send active Antigravity IDE workspace and file events to the Antigravity Discord RPC daemon."
+        },
+        "antigravityDiscordRpc.hideFileName": {
+          "type": "boolean",
+          "default": false,
+          "description": "Hide open file names on Discord while still reporting the active workspace and language."
+        },
+        "antigravityDiscordRpc.dataDir": {
+          "type": "string",
+          "default": "",
+          "description": "Optional override for the shared Antigravity Discord RPC data directory."
+        }
+      }
+    }
+  }
+}

@@ -29,10 +29,21 @@ var import_node_path4 = __toESM(require("node:path"), 1);
 var import_node_os = __toESM(require("node:os"), 1);
 var import_node_path = __toESM(require("node:path"), 1);
 function getBuildInfo() {
-  const buildId = true ? "0.1.0-9c2ed455" : "dev";
-  const buildTs = true ? 1796663113269 : 0;
+  const buildId = true ? "0.1.0-83be2b31" : "dev";
+  const buildTs = true ? 1796664080377 : 0;
   return { buildId, buildTs };
 }
+var MODEL_BADGE_BASE = "https://raw.githubusercontent.com/SatriaBaktiWijaya/antigravity-discord-rpc/main/assets/models";
+var DEFAULT_MODEL_BADGES = {
+  gemini: `${MODEL_BADGE_BASE}/gemini.png`,
+  claude: `${MODEL_BADGE_BASE}/claude.png`,
+  openai: `${MODEL_BADGE_BASE}/openai.png`,
+  deepseek: `${MODEL_BADGE_BASE}/deepseek.png`,
+  llama: `${MODEL_BADGE_BASE}/llama.png`,
+  qwen: `${MODEL_BADGE_BASE}/qwen.png`,
+  mistral: `${MODEL_BADGE_BASE}/mistral.png`,
+  grok: `${MODEL_BADGE_BASE}/grok.png`
+};
 function resolveDataDir(explicitDir) {
   const candidates = [
     explicitDir,
